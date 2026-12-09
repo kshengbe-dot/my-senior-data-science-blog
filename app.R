@@ -259,7 +259,7 @@ build_rent_spatial_data <- function(state_code = "ID", year = 2024, alpha = 0.05
     formula = spatial_formula,
     data = baked_df,
     listw = lw_queen,
-    durbin = TRUE,
+    Durbin = TRUE,
     zero.policy = TRUE
   )
   sdm_preds <- as.numeric(stats::fitted(sdm_fit))
@@ -406,7 +406,7 @@ ui <- bslib::page_sidebar(
       "model_id",
       "Model specification",
       choices = c(
-        "Spatial Durbin SDM (durbin = TRUE)" = "spatial_durbin_sdm",
+        "Spatial Durbin SDM (Durbin = TRUE)" = "spatial_durbin_sdm",
         "Spatial Lag SAR (lagsarlm)" = "spatial_lag_sar",
         "Spatial Error SEM (errorsarlm)" = "spatial_error_sem",
         "OLS Baseline (base_lm)" = "base_lm",

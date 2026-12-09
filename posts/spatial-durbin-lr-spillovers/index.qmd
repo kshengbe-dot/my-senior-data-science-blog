@@ -16,6 +16,7 @@ execute:
   echo: true
   warning: false
   message: false
+image: thumbnail.png
 ---
 
 ## Overview
@@ -105,12 +106,12 @@ sar_fit <- spatialreg::lagsarlm(
   zero.policy = TRUE
 )
 
-# Spatial Durbin Model (SDM: durbin = TRUE adds WX terms)
+# Spatial Durbin Model (SDM: Durbin = TRUE adds WX terms)
 sdm_fit <- spatialreg::lagsarlm(
   formula = spatial_formula,
   data = baked_df,
   listw = lw_queen,
-  durbin = TRUE,
+  Durbin = TRUE,
   zero.policy = TRUE
 )
 
