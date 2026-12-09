@@ -1,0 +1,128 @@
+:root {
+  --bg-page: #0b1322;
+  --bg-surface: #122038;
+  --bg-elevated: #192b4a;
+  --ink-primary: #f8fafc;
+  --ink-secondary: #cbd5e1;
+  --ink-muted: #94a3b8;
+  --accent-cyan: #38bdf8;
+  --accent-emerald: #34d399;
+  --border-subtle: rgba(148, 163, 184, 0.25);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  background: radial-gradient(circle at top left, #15294a 0%, var(--bg-page) 60%);
+  color: var(--ink-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.container-fluid, .well, .panel, .card, .tab-content {
+  width: 100% !important;
+  max-width: 100% !important;
+  background-color: var(--bg-surface) !important;
+  color: var(--ink-primary) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 12px !important;
+}
+
+.container-fluid {
+  padding: 12px !important;
+}
+
+/* Turn stacked KPI/status blocks into a clean grid */
+.bbw-kpis, .kpi-grid, .status-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin: 12px 0 !important;
+}
+
+.bbw-kpi, .kpi-card, .status-item {
+  background: var(--bg-elevated) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-top: 3px solid var(--accent-cyan) !important;
+  border-radius: 12px !important;
+  padding: 10px 12px !important;
+}
+
+label, .control-label, .irs-grid-text {
+  color: var(--ink-primary) !important;
+  opacity: 1 !important;
+  font-weight: 600;
+}
+
+.form-control, .selectize-input, input[type="text"], input[type="number"], select {
+  width: 100% !important;
+  min-height: 44px !important;
+  font-size: 16px !important;
+  padding: 10px 12px !important;
+  border-radius: 10px !important;
+  background-color: var(--bg-elevated) !important;
+  color: var(--ink-primary) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+.btn, button.btn, .action-button {
+  min-height: 44px !important;
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+  font-size: 0.95rem !important;
+}
+
+.irs-grid-text {
+  font-size: 11px !important;
+  color: var(--ink-muted) !important;
+}
+
+.irs-grid-pol:nth-child(even) ~ .irs-grid-text {
+  display: none;
+}
+
+.row {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.row > [class*="col-"] {
+  width: 100% !important;
+  float: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+@media (min-width: 900px) {
+  .container-fluid {
+    max-width: 1440px !important;
+    margin: 0 auto !important;
+    padding: 20px 24px !important;
+  }
+
+  .bbw-kpis, .kpi-grid, .status-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+
+  .row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .irs-grid-pol:nth-child(even) ~ .irs-grid-text {
+    display: inline-block;
+  }
+}
