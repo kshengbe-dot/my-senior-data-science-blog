@@ -1,17 +1,45 @@
 [
   {
-    "objectID": "about.html",
-    "href": "about.html",
-    "title": "About Shengbe Koker",
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Shengbe Koker | Data Science Portfolio",
     "section": "",
-    "text": "I am a senior Data Science student at Brigham Young University-Idaho specializing in statistical modeling, machine learning, and spatial analytics.\n\nFocus Areas\n\nSpatial Econometrics: Integration of Census tract shapefiles (sf, tidycensus) with real estate listings.\nMachine Learning Pipelines: Benchmarking tree-based ensembles (ranger, xgboost) and regularized regression (tidymodels).\nInteractive Data Products: Quarto web publishing, reproducible R packages, and leaflet geospatial web applications."
+    "text": "Welcome to my senior capstone blog! I am Shengbe Mukeh Israel Koker, a senior Data Science student at Brigham Young University-Idaho. This site documents my end-to-end analytical pipelines, spatial modeling workflows, and machine learning models in real estate analytics.\n\n\n\n\n\n\n\n\n\n\n\n\nSpatial Mapping & Valuation Models: Moving Into Phase 2\n\n\n\nSenior Project\n\nSpatial Analysis\n\nMachine Learning\n\ntidymodels\n\nR\n\n\n\nUsing the free U.S. Census Bureau API and tidycensus for spatial housing analysis, interactive leaflet mapping, and tidymodels benchmarks.\n\n\n\nShengbe Koker\n\n\nDec 8, 2026\n\n\n\n\n\n\n\n\n\n\n\nSenior Project Proposal: Housing Market & Rental Price Analytics\n\n\n\nSenior Project\n\nProposal\n\nReal Estate Analytics\n\nMachine Learning\n\nR\n\n\n\nA comprehensive overview of my senior capstone project evaluating rental price drivers, spatial dynamics, and predictive valuation models.\n\n\n\nShengbe Koker\n\n\nSep 22, 2026\n\n\n\n\n\n\n\n\n\n\n\n\n\nWelcome to My Data Science Portfolio\n\n\n\nWelcome\n\nPortfolio\n\n\n\nAn introduction to my senior capstone journey, analytical goals, and upcoming real estate modeling projects.\n\n\n\nShengbe Koker\n\n\nSep 22, 2026\n\n\n\n\n\n\n\n\n\n\n\nData Wrangling & Exploratory Spatial Analysis: Regional Housing Dynamics\n\n\n\nData Wrangling\n\nEDA\n\nReal Estate Analytics\n\nR\n\nSpatial Analysis\n\n\n\nAn end-to-end computational workflow in R leveraging real estate metrics to evaluate valuation drivers, distribution skewness, and feature interactions.\n\n\n\nShengbe Koker\n\n\nSep 22, 2026\n\n\n\n\n\n\nNo matching items"
+  },
+  {
+    "objectID": "posts/spatial-and-ml-modeling/index.html",
+    "href": "posts/spatial-and-ml-modeling/index.html",
+    "title": "Spatial Mapping & Valuation Models: Moving Into Phase 2",
+    "section": "",
+    "text": "NoteWhere Things Stand\n\n\n\nAfter setting up my data wrangling and EDA pipeline in R, I am moving into the next stage of my senior capstone project at BYU-Idaho. Here I test out spatial mapping with sf and leaflet and compare baseline and tree-based models in tidymodels as I build toward my final rental and housing valuation workflow."
+  },
+  {
+    "objectID": "posts/spatial-and-ml-modeling/index.html#exploring-spatial-patterns-sf-leaflet",
+    "href": "posts/spatial-and-ml-modeling/index.html#exploring-spatial-patterns-sf-leaflet",
+    "title": "Spatial Mapping & Valuation Models: Moving Into Phase 2",
+    "section": "1. Exploring Spatial Patterns (sf & leaflet)",
+    "text": "1. Exploring Spatial Patterns (sf & leaflet)\nOne of my main research questions is how price-per-square-foot and affordability cluster across areas rather than depending only on structural features. Below is a first-pass interactive map in leaflet using regional polygon data from sf so I can test popups, legends, and color scales before plugging in my target tract and listing data.\n\nlibrary(tidyverse)\nlibrary(sf)\nlibrary(leaflet)\n\nnc_tracts &lt;- st_read(system.file(\"shape/nc.shp\", package = \"sf\"), quiet = TRUE) |&gt;\n  st_transform(4326) |&gt;\n  mutate(\n    median_income = round(runif(n(), 42000, 98000), 0),\n    avg_price_sqft = round(115 + (median_income / 1000) * 1.45 + rnorm(n(), 0, 12), 2)\n  )\n\npal &lt;- colorNumeric(palette = \"viridis\", domain = nc_tracts$avg_price_sqft)\n\nleaflet(nc_tracts) |&gt;\n  addProviderTiles(providers$CartoDB.Positron) |&gt;\n  addPolygons(\n    fillColor = ~pal(avg_price_sqft),\n    weight = 1,\n    opacity = 1,\n    color = \"white\",\n    fillOpacity = 0.75,\n    popup = ~paste0(\"&lt;strong&gt;\", NAME, \"&lt;/strong&gt;&lt;br&gt;Avg $/SqFt: $\", avg_price_sqft)\n  ) |&gt;\n  addLegend(pal = pal, values = ~avg_price_sqft, title = \"Avg $/SqFt\", position = \"bottomright\")"
+  },
+  {
+    "objectID": "posts/spatial-and-ml-modeling/index.html#benchmarking-models-in-tidymodels",
+    "href": "posts/spatial-and-ml-modeling/index.html#benchmarking-models-in-tidymodels",
+    "title": "Spatial Mapping & Valuation Models: Moving Into Phase 2",
+    "section": "2. Benchmarking Models in tidymodels",
+    "text": "2. Benchmarking Models in tidymodels\nIn my EDA post, I saw strong non-linear patterns and skewness, which pointed toward log-transforming valuation and comparing flexible models against linear baselines. Here I set up a 5-fold cross-validation workflow in tidymodels comparing Ridge (glmnet), Random Forest (ranger), and XGBoost (xgboost).\n\nlibrary(tidymodels)\nlibrary(janitor)\n\nset.seed(2026)\ndata(\"diamonds\", package = \"ggplot2\")\n\nmodel_df &lt;- diamonds |&gt;\n  clean_names() |&gt;\n  rename(\n    sqft = carat,\n    location_grade = cut,\n    market_tier = color,\n    clarity_grade = clarity,\n    valuation = price\n  ) |&gt;\n  filter(sqft &gt;= 0.4) |&gt;\n  mutate(log_valuation = log(valuation)) |&gt;\n  slice_sample(n = 2500)\n\nsplit_obj &lt;- initial_split(model_df, prop = 0.80, strata = location_grade)\ntrain_df &lt;- training(split_obj)\nfolds &lt;- vfold_cv(train_df, v = 5)\n\nrec &lt;- recipe(log_valuation ~ sqft + location_grade + market_tier + clarity_grade, data = train_df) |&gt;\n  step_dummy(all_nominal_predictors()) |&gt;\n  step_zv(all_predictors()) |&gt;\n  step_normalize(all_numeric_predictors())\n\nwf_set &lt;- workflow_set(\n  preproc = list(base = rec),\n  models = list(\n    Ridge = linear_reg(penalty = 0.05, mixture = 0) |&gt; set_engine(\"glmnet\"),\n    RF = rand_forest(trees = 200, min_n = 5) |&gt; set_engine(\"ranger\") |&gt; set_mode(\"regression\"),\n    XGB = boost_tree(trees = 200, tree_depth = 6, learn_rate = 0.05) |&gt; set_engine(\"xgboost\") |&gt; set_mode(\"regression\")\n  )\n)\n\nres &lt;- wf_set |&gt; workflow_map(\"fit_resamples\", resamples = folds, metrics = metric_set(rmse, rsq))\ncollect_metrics(res) |&gt; knitr::kable(digits = 4)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nwflow_id\n.config\npreproc\nmodel\n.metric\n.estimator\nmean\nn\nstd_err\n\n\n\n\nbase_Ridge\npre0_mod0_post0\nrecipe\nlinear_reg\nrmse\nstandard\n0.2918\n5\n0.0085\n\n\nbase_Ridge\npre0_mod0_post0\nrecipe\nlinear_reg\nrsq\nstandard\n0.8824\n5\n0.0080\n\n\nbase_RF\npre0_mod0_post0\nrecipe\nrand_forest\nrmse\nstandard\n0.2438\n5\n0.0044\n\n\nbase_RF\npre0_mod0_post0\nrecipe\nrand_forest\nrsq\nstandard\n0.9390\n5\n0.0030\n\n\nbase_XGB\npre0_mod0_post0\nrecipe\nboost_tree\nrmse\nstandard\n0.1098\n5\n0.0015\n\n\nbase_XGB\npre0_mod0_post0\nrecipe\nboost_tree\nrsq\nstandard\n0.9820\n5\n0.0008"
+  },
+  {
+    "objectID": "posts/spatial-and-ml-modeling/index.html#what-i-still-want-to-finish",
+    "href": "posts/spatial-and-ml-modeling/index.html#what-i-still-want-to-finish",
+    "title": "Spatial Mapping & Valuation Models: Moving Into Phase 2",
+    "section": "3. What I Still Want to Finish",
+    "text": "3. What I Still Want to Finish\n\nReal Spatial & Census Inputs: Pull live demographic indicators and swap in my target housing/rental dataset.\nFinal Wrap-Up: Compare final holdout metrics and document reusable R functions for my capstone."
   },
   {
     "objectID": "posts/project-proposal/index.html",
     "href": "posts/project-proposal/index.html",
     "title": "Senior Project Proposal: Housing Market & Rental Price Analytics",
     "section": "",
-    "text": "Project Overview\n\n\n\nThis proposal outlines my Senior Capstone Project for the B.S. in Data Science at Brigham Young University-Idaho. The project focuses on combining public real estate market listings with geographic census data to analyze rental affordability and predict fair market valuations using spatial statistics and machine learning."
+    "text": "NoteProject Overview\n\n\n\nThis proposal outlines my Senior Capstone Project for the B.S. in Data Science at Brigham Young University-Idaho. The project focuses on combining public real estate market listings with geographic census data to analyze rental affordability and predict fair market valuations using spatial statistics and machine learning."
   },
   {
     "objectID": "posts/project-proposal/index.html#personal-academic-background",
@@ -56,11 +84,25 @@
     "text": "6. Project Roadmap & Milestones\n\n\n\n\n\n\n\n\nMilestone\nTarget Scope\nStatus\n\n\n\n\nMilestone 1\nProject Proposal & Data Pipeline Architecture\nCompleted\n\n\nMilestone 2\nExploratory Spatial Data Analysis (EDA) & Map Rendering\nIn Progress\n\n\nMilestone 3\nFeature Engineering, Model Training, & Tuning\nUpcoming\n\n\nMilestone 4\nInteractive Dashboard Deployment & Final Report\nUpcoming"
   },
   {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About Shengbe Koker",
+    "section": "",
+    "text": "I am a senior Data Science student at Brigham Young University-Idaho specializing in statistical modeling, machine learning, and spatial analytics.\n\nFocus Areas\n\nSpatial Econometrics: Integration of Census tract shapefiles (sf, tidycensus) with real estate listings.\nMachine Learning Pipelines: Benchmarking tree-based ensembles (ranger, xgboost) and regularized regression (tidymodels).\nInteractive Data Products: Quarto web publishing, reproducible R packages, and leaflet geospatial web applications."
+  },
+  {
+    "objectID": "posts/welcome/index.html",
+    "href": "posts/welcome/index.html",
+    "title": "Welcome to My Data Science Portfolio",
+    "section": "",
+    "text": "Welcome! I am Shengbe Mukeh Israel Koker.\nBuckle up for the ride! This blog showcases my data science projects, exploratory spatial analysis, and machine learning research applied to housing market valuation and rental price dynamics."
+  },
+  {
     "objectID": "posts/data-wrangling-and-eda/index.html",
     "href": "posts/data-wrangling-and-eda/index.html",
     "title": "Data Wrangling & Exploratory Spatial Analysis: Regional Housing Dynamics",
     "section": "",
-    "text": "Executive Summary\n\n\n\nThis exploratory data analysis (EDA) represents Phase 1 of my senior capstone project. The objective is to establish an automated data ingestion, cleaning, and feature engineering pipeline in R. Using structural property proxies, this analysis evaluates price-per-unit distribution dynamics and identifies key feature interactions prior to training predictive machine learning models."
+    "text": "NoteExecutive Summary\n\n\n\nThis exploratory data analysis (EDA) represents Phase 1 of my senior capstone project. The objective is to establish an automated data ingestion, cleaning, and feature engineering pipeline in R. Using structural property proxies, this analysis evaluates price-per-unit distribution dynamics and identifies key feature interactions prior to training predictive machine learning models."
   },
   {
     "objectID": "posts/data-wrangling-and-eda/index.html#computational-setup-data-pipeline",
@@ -96,47 +138,5 @@
     "title": "Data Wrangling & Exploratory Spatial Analysis: Regional Housing Dynamics",
     "section": "5. Next Steps for Modeling & IntegrationGeospatial API Harmonization: Integrate shapefile boundaries (sf) and Census demographics (tidycensus) to analyze spatial autocorrelation (Moran’s I).",
     "text": "5. Next Steps for Modeling & IntegrationGeospatial API Harmonization: Integrate shapefile boundaries (sf) and Census demographics (tidycensus) to analyze spatial autocorrelation (Moran’s I).\nPredictive Benchmarking: Train cross-validated Ridge/Lasso, Random Forest (ranger), and XGBoost models within tidymodels to minimize valuation RMSE.\nInteractive Web Maps: Render leaflet heatmaps to display neighborhood affordability clusters directly in future portfolio updates."
-  },
-  {
-    "objectID": "posts/spatial-and-ml-modeling/index.html",
-    "href": "posts/spatial-and-ml-modeling/index.html",
-    "title": "Spatial Mapping & Valuation Models: Moving Into Phase 2",
-    "section": "",
-    "text": "Where Things Stand\n\n\n\nAfter setting up my data wrangling and EDA pipeline in R, I am moving into the next stage of my senior capstone project at BYU-Idaho. Here I test out spatial mapping with sf and leaflet and compare baseline and tree-based models in tidymodels as I build toward my final rental and housing valuation workflow."
-  },
-  {
-    "objectID": "posts/spatial-and-ml-modeling/index.html#exploring-spatial-patterns-sf-leaflet",
-    "href": "posts/spatial-and-ml-modeling/index.html#exploring-spatial-patterns-sf-leaflet",
-    "title": "Spatial Mapping & Valuation Models: Moving Into Phase 2",
-    "section": "1. Exploring Spatial Patterns (sf & leaflet)",
-    "text": "1. Exploring Spatial Patterns (sf & leaflet)\nOne of my main research questions is how price-per-square-foot and affordability cluster across areas rather than depending only on structural features. Below is a first-pass interactive map in leaflet using regional polygon data from sf so I can test popups, legends, and color scales before plugging in my target tract and listing data.\n\nlibrary(tidyverse)\nlibrary(sf)\nlibrary(leaflet)\n\nnc_tracts &lt;- st_read(system.file(\"shape/nc.shp\", package = \"sf\"), quiet = TRUE) |&gt;\n  st_transform(4326) |&gt;\n  mutate(\n    median_income = round(runif(n(), 42000, 98000), 0),\n    avg_price_sqft = round(115 + (median_income / 1000) * 1.45 + rnorm(n(), 0, 12), 2)\n  )\n\npal &lt;- colorNumeric(palette = \"viridis\", domain = nc_tracts$avg_price_sqft)\n\nleaflet(nc_tracts) |&gt;\n  addProviderTiles(providers$CartoDB.Positron) |&gt;\n  addPolygons(\n    fillColor = ~pal(avg_price_sqft),\n    weight = 1,\n    opacity = 1,\n    color = \"white\",\n    fillOpacity = 0.75,\n    popup = ~paste0(\"&lt;strong&gt;\", NAME, \"&lt;/strong&gt;&lt;br&gt;Avg $/SqFt: $\", avg_price_sqft)\n  ) |&gt;\n  addLegend(pal = pal, values = ~avg_price_sqft, title = \"Avg $/SqFt\", position = \"bottomright\")"
-  },
-  {
-    "objectID": "posts/spatial-and-ml-modeling/index.html#benchmarking-models-in-tidymodels",
-    "href": "posts/spatial-and-ml-modeling/index.html#benchmarking-models-in-tidymodels",
-    "title": "Spatial Mapping & Valuation Models: Moving Into Phase 2",
-    "section": "2. Benchmarking Models in tidymodels",
-    "text": "2. Benchmarking Models in tidymodels\nIn my EDA post, I saw strong non-linear patterns and skewness, which pointed toward log-transforming valuation and comparing flexible models against linear baselines. Here I set up a 5-fold cross-validation workflow in tidymodels comparing Ridge (glmnet), Random Forest (ranger), and XGBoost (xgboost).\n\nlibrary(tidymodels)\nlibrary(janitor)\n\nset.seed(2026)\ndata(\"diamonds\", package = \"ggplot2\")\n\nmodel_df &lt;- diamonds |&gt;\n  clean_names() |&gt;\n  rename(\n    sqft = carat,\n    location_grade = cut,\n    market_tier = color,\n    clarity_grade = clarity,\n    valuation = price\n  ) |&gt;\n  filter(sqft &gt;= 0.4) |&gt;\n  mutate(log_valuation = log(valuation)) |&gt;\n  slice_sample(n = 2500)\n\nsplit_obj &lt;- initial_split(model_df, prop = 0.80, strata = location_grade)\ntrain_df &lt;- training(split_obj)\nfolds &lt;- vfold_cv(train_df, v = 5)\n\nrec &lt;- recipe(log_valuation ~ sqft + location_grade + market_tier + clarity_grade, data = train_df) |&gt;\n  step_dummy(all_nominal_predictors()) |&gt;\n  step_zv(all_predictors()) |&gt;\n  step_normalize(all_numeric_predictors())\n\nwf_set &lt;- workflow_set(\n  preproc = list(base = rec),\n  models = list(\n    Ridge = linear_reg(penalty = 0.05, mixture = 0) |&gt; set_engine(\"glmnet\"),\n    RF = rand_forest(trees = 200, min_n = 5) |&gt; set_engine(\"ranger\") |&gt; set_mode(\"regression\"),\n    XGB = boost_tree(trees = 200, tree_depth = 6, learn_rate = 0.05) |&gt; set_engine(\"xgboost\") |&gt; set_mode(\"regression\")\n  )\n)\n\nres &lt;- wf_set |&gt; workflow_map(\"fit_resamples\", resamples = folds, metrics = metric_set(rmse, rsq))\ncollect_metrics(res) |&gt; knitr::kable(digits = 4)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nwflow_id\n.config\npreproc\nmodel\n.metric\n.estimator\nmean\nn\nstd_err\n\n\n\n\nbase_Ridge\npre0_mod0_post0\nrecipe\nlinear_reg\nrmse\nstandard\n0.2918\n5\n0.0085\n\n\nbase_Ridge\npre0_mod0_post0\nrecipe\nlinear_reg\nrsq\nstandard\n0.8824\n5\n0.0080\n\n\nbase_RF\npre0_mod0_post0\nrecipe\nrand_forest\nrmse\nstandard\n0.2438\n5\n0.0044\n\n\nbase_RF\npre0_mod0_post0\nrecipe\nrand_forest\nrsq\nstandard\n0.9390\n5\n0.0030\n\n\nbase_XGB\npre0_mod0_post0\nrecipe\nboost_tree\nrmse\nstandard\n0.1098\n5\n0.0015\n\n\nbase_XGB\npre0_mod0_post0\nrecipe\nboost_tree\nrsq\nstandard\n0.9820\n5\n0.0008"
-  },
-  {
-    "objectID": "posts/spatial-and-ml-modeling/index.html#what-i-still-want-to-finish",
-    "href": "posts/spatial-and-ml-modeling/index.html#what-i-still-want-to-finish",
-    "title": "Spatial Mapping & Valuation Models: Moving Into Phase 2",
-    "section": "3. What I Still Want to Finish",
-    "text": "3. What I Still Want to Finish\n\nReal Spatial & Census Inputs: Pull live demographic indicators and swap in my target housing/rental dataset.\nFinal Wrap-Up: Compare final holdout metrics and document reusable R functions for my capstone."
-  },
-  {
-    "objectID": "posts/welcome/index.html",
-    "href": "posts/welcome/index.html",
-    "title": "Welcome to My Data Science Portfolio",
-    "section": "",
-    "text": "Welcome! I am Shengbe Mukeh Israel Koker.\nBuckle up for the ride! This blog showcases my data science projects, exploratory spatial analysis, and machine learning research applied to housing market valuation and rental price dynamics."
-  },
-  {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "Shengbe Koker | Data Science Portfolio",
-    "section": "",
-    "text": "Welcome to my senior capstone blog! I am Shengbe Mukeh Israel Koker, a senior Data Science student at Brigham Young University-Idaho. This site documents my end-to-end analytical pipelines, spatial modeling workflows, and machine learning models in real estate analytics.\n\n\n\n\n\n\n\n\n\n\n\n\nSpatial Mapping & Valuation Models: Moving Into Phase 2\n\n\n\nSenior Project\n\n\nSpatial Analysis\n\n\nMachine Learning\n\n\ntidymodels\n\n\nR\n\n\n\nUsing the free U.S. Census Bureau API and tidycensus for spatial housing analysis, interactive leaflet mapping, and tidymodels benchmarks.\n\n\n\nShengbe Koker\n\n\nDec 8, 2026\n\n\n\n\n\n\n\n\n\n\n\n\nData Wrangling & Exploratory Spatial Analysis: Regional Housing Dynamics\n\n\n\nData Wrangling\n\n\nEDA\n\n\nReal Estate Analytics\n\n\nR\n\n\nSpatial Analysis\n\n\n\nAn end-to-end computational workflow in R leveraging real estate metrics to evaluate valuation drivers, distribution skewness, and feature interactions.\n\n\n\nShengbe Koker\n\n\nSep 22, 2026\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nWelcome to My Data Science Portfolio\n\n\n\nWelcome\n\n\nPortfolio\n\n\n\nAn introduction to my senior capstone journey, analytical goals, and upcoming real estate modeling projects.\n\n\n\nShengbe Koker\n\n\nSep 22, 2026\n\n\n\n\n\n\n\n\n\n\n\n\nSenior Project Proposal: Housing Market & Rental Price Analytics\n\n\n\nSenior Project\n\n\nProposal\n\n\nReal Estate Analytics\n\n\nMachine Learning\n\n\nR\n\n\n\nA comprehensive overview of my senior capstone project evaluating rental price drivers, spatial dynamics, and predictive valuation models.\n\n\n\nShengbe Koker\n\n\nSep 22, 2026\n\n\n\n\n\n\n\n\nNo matching items"
   }
 ]

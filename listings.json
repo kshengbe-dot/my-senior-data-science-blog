@@ -3,9 +3,9 @@
     "listing": "/index.html",
     "items": [
       "/posts/spatial-and-ml-modeling/index.html",
-      "/posts/data-wrangling-and-eda/index.html",
+      "/posts/project-proposal/index.html",
       "/posts/welcome/index.html",
-      "/posts/project-proposal/index.html"
+      "/posts/data-wrangling-and-eda/index.html"
     ]
   }
 ]
