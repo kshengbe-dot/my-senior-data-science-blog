@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://kshengbe-dot.github.io/my-senior-data-science-blog/about.html</loc>
-    <lastmod>2026-09-23T02:59:55.312Z</lastmod>
+    <lastmod>2026-10-22T02:56:38.594Z</lastmod>
   </url>
   <url>
     <loc>https://kshengbe-dot.github.io/my-senior-data-science-blog/posts/project-proposal/index.html</loc>
@@ -13,11 +13,15 @@
     <lastmod>2026-09-23T04:08:49.514Z</lastmod>
   </url>
   <url>
+    <loc>https://kshengbe-dot.github.io/my-senior-data-science-blog/posts/spatial-and-ml-modeling/index.html</loc>
+    <lastmod>2026-12-09T00:06:14.116Z</lastmod>
+  </url>
+  <url>
     <loc>https://kshengbe-dot.github.io/my-senior-data-science-blog/posts/welcome/index.html</loc>
-    <lastmod>2026-09-23T03:00:00.978Z</lastmod>
+    <lastmod>2026-10-22T02:56:38.595Z</lastmod>
   </url>
   <url>
     <loc>https://kshengbe-dot.github.io/my-senior-data-science-blog/index.html</loc>
-    <lastmod>2026-09-23T02:59:56.909Z</lastmod>
+    <lastmod>2026-10-22T02:56:38.591Z</lastmod>
   </url>
 </urlset>
