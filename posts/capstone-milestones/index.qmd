@@ -1,0 +1,28 @@
+---
+title: "Capstone Roadmap & Milestone Tracker"
+subtitle: "Spatio-Temporal County Housing Rent Modeling & Interactive Analytics Dashboard"
+author: "Shengbe Koker"
+date: "2026-12-08"
+categories: [Senior Project, Roadmap, Milestones, Spatial Econometrics]
+description: "Current progress across the four capstone milestones: ACS pipeline architecture, exploratory spatial data analysis (LISA & Leaflet), spatial econometric modeling, and dashboard deployment."
+format:
+  html:
+    toc: true
+    toc-depth: 2
+---
+
+## Current Milestone Status
+
+| Milestone | Target Scope | Status | Key Deliverables |
+| :--- | :--- | :--- | :--- |
+| **Milestone 1** | Project Proposal & Data Pipeline Architecture | **Completed** | ACS 2020–2024 5-year ingestion (`tidycensus`), `recipes` preprocessing, and `workflowsets` / `spatialreg` architecture. |
+| **Milestone 2** | Exploratory Spatial Data Analysis (EDA) & Map Rendering | **Completed** | Interactive `leaflet` county choropleth maps, Queen contiguity weights (`spdep`), Global & Local Moran's $I$ (LISA) clusters, ACS MOE overlays, and status diagnostics (`app.R`). |
+| **Milestone 3** | Feature Engineering, Model Training, & Tuning | **In Progress** | Spatial lag ($WX$) feature engineering, SAR / SDM (`Durbin = TRUE`) / SEM specification & `LR.Sarlm()` nesting tests, LeSage & Pace spillover impacts, spatial cross-validation, and hyperparameter tuning. |
+| **Milestone 4** | Interactive Dashboard Deployment & Final Report | **Upcoming** | Production Shiny deployment, cross-state validation benchmarks, and final Quarto capstone report. |
+
+---
+
+## Recent Progress Summary
+
+* **Milestone 2 Wrap-Up (`app.R`):** Unified the Leaflet color and legend builder (`build_leaflet_style()`), added pure observed rent EDA mode alongside ACS Margin of Error (`median_rentM`) overlays, added live LISA cluster county counts/shares, and verified Moran scatterplot rendering across states.
+* **Transition to Milestone 3:** Implemented baseline spatial econometric specifications (`lagsarlm`, `errorsarlm`, and Spatial Durbin `Durbin = TRUE`), Rao's score LM tests (`spdep::lm.RStests()`), likelihood-ratio nesting tests (`spatialreg::LR.Sarlm()`), and Monte Carlo spillover impact decompositions (`spatialreg::impacts()`), documented in the companion post (*Spatial Durbin vs. SAR & SEM: Likelihood-Ratio Nesting Tests and Spillover Impacts in R*).
