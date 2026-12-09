@@ -155,7 +155,9 @@ build_queen_listw <- function(sf_subset) {
   if (length(no_nb) > 0) {
     k_use <- min(1L, n_obs - 1L)
     knn_nb <- spdep::knn2nb(spdep::knearneigh(coords_mat, k = k_use))
-    for (i in no_nb) nb_queen[[i]] <- knn_nb[[i]]
+    for (i in no_nb) {
+      nb_queen[[i]] <- knn_nb[[i]]
+    }
   }
   spdep::nb2listw(nb_queen, style = "W", zero.policy = TRUE)
 }
@@ -319,7 +321,9 @@ run_milestone3_pipeline <- function(dat_sf, rec_base, rec_eng, lw_full, v = 5L, 
     "spatial_durbin_sdm",
     "spatial_error_sem"
   )
-  oof_preds <- lapply(model_names, function(x) rep(NA_real_, n))
+  oof_preds <- lapply(model_names, function(x) {
+    rep(NA_real_, n)
+  })
   names(oof_preds) <- model_names
 
   spatial_formula <- log_median_rent ~ log_median_income + log_home_value + pct_bachelors
@@ -359,7 +363,9 @@ run_milestone3_pipeline <- function(dat_sf, rec_base, rec_eng, lw_full, v = 5L, 
 
     sar_fold <- tryCatch(
       spatialreg::lagsarlm(spatial_formula, data = train_baked, listw = lw_train, zero.policy = TRUE),
-      error = function(e) NULL
+      error = function(e) {
+        NULL
+      }
     )
     if (!is.null(sar_fold)) {
       oof_preds[["spatial_lag_sar"]][test_idx] <- predict_sar_oof(sar_fold, test_baked, spatial_formula)
@@ -367,7 +373,9 @@ run_milestone3_pipeline <- function(dat_sf, rec_base, rec_eng, lw_full, v = 5L, 
 
     sdm_fold <- tryCatch(
       spatialreg::lagsarlm(spatial_formula, data = train_baked, listw = lw_train, Durbin = TRUE, zero.policy = TRUE),
-      error = function(e) NULL
+      error = function(e) {
+        NULL
+      }
     )
     if (!is.null(sdm_fold)) {
       oof_preds[["spatial_durbin_sdm"]][test_idx] <- predict_sdm_oof(
@@ -377,7 +385,9 @@ run_milestone3_pipeline <- function(dat_sf, rec_base, rec_eng, lw_full, v = 5L, 
 
     sem_fold <- tryCatch(
       spatialreg::errorsarlm(spatial_formula, data = train_baked, listw = lw_train, zero.policy = TRUE),
-      error = function(e) NULL
+      error = function(e) {
+        NULL
+      }
     )
     if (!is.null(sem_fold)) {
       oof_preds[["spatial_error_sem"]][test_idx] <- predict_sem_oof(sem_fold, test_baked, spatial_formula)
@@ -612,7 +622,9 @@ build_idaho_student_rent_data <- function(year = 2024, alpha = 0.05, cv_folds = 
   no_nb <- which(spdep::card(nb_queen) == 0)
   if (length(no_nb) > 0) {
     knn1_nb <- spdep::knn2nb(spdep::knearneigh(coords_mat, k = 1))
-    for (i in no_nb) nb_queen[[i]] <- knn1_nb[[i]]
+    for (i in no_nb) {
+      nb_queen[[i]] <- knn1_nb[[i]]
+    }
   }
   lw_queen <- spdep::nb2listw(nb_queen, style = "W", zero.policy = TRUE)
 
@@ -831,7 +843,7 @@ build_idaho_student_rent_data <- function(year = 2024, alpha = 0.05, cv_folds = 
       College_Pct = sprintf("%.1f%%", college_enrolled_pct),
       Foreign_Born = sprintf("%.1f%%", foreign_born_pct),
       Renter_Pct = sprintf("%.1f%%", renter_share_pct),
-      LISA_Cluster = lisa_cluster
+      LISA_Cluster = obs_diag$lisa_cluster
     )
 
   meta <- list(
@@ -933,20 +945,21 @@ answer_smart_ai_query <- function(q_raw, df, selected_geoid, monthly_budget, roo
   splits <- max(1L, as.integer(roommate_split))
   util_addon <- if (isTRUE(include_utils)) round(145 / sqrt(splits)) else 0
 
-  # Check if user mentioned a specific Idaho county or university
   matched_row <- NULL
   for (i in seq_len(nrow(df))) {
     c_name <- tolower(df$county[i])
     s_name <- tolower(df$campus_short[i])
     city_name <- tolower(df$city[i])
+    first_city <- strsplit(city_name, " ")[[1]][1]
     if (grepl(c_name, q, fixed = TRUE) ||
-        (df$is_campus_hub[i] && (grepl(s_name, q, fixed = TRUE) || grepl(strsplit(city_name, " ")[[1]][1], q, fixed = TRUE)))) {
+        (df$is_campus_hub[i] && (grepl(s_name, q, fixed = TRUE) || grepl(first_city, q, fixed = TRUE)))) {
       matched_row <- df[i, ]
       break
     }
   }
 
-  if (grepl("compare|vs|versus|between", q) && (grepl("rexburg|madison", q) || grepl("boise|ada", q) || grepl("moscow|latah", q) || grepl("pocatello|bannock", q))) {
+  if (grepl("compare|vs|versus|between", q) &&
+      (grepl("rexburg|madison", q) || grepl("boise|ada", q) || grepl("moscow|latah", q) || grepl("pocatello|bannock", q))) {
     r_mad <- dplyr::filter(df, GEOID == "16065")[1, ]
     r_lat <- dplyr::filter(df, GEOID == "16057")[1, ]
     r_ada <- dplyr::filter(df, GEOID == "16001")[1, ]
@@ -988,7 +1001,7 @@ answer_smart_ai_query <- function(q_raw, df, selected_geoid, monthly_budget, roo
   if (grepl("model|moran|spatial|spillover|durbin|sdm|sar|rf|random forest|accuracy|rmse", q)) {
     best_row <- moran_tbl %>% dplyr::filter(is.finite(SpatialCV_RMSE)) %>% dplyr::arrange(SpatialCV_RMSE) %>% utils::head(1)
     return(sprintf(
-      "Idaho Spatial & ML Diagnostics: Raw Idaho county rents show strong spatial clustering (Global Moran's I = %.3f, p = %.4f). Across 5-fold contiguous spatial block CV, our top-performing model is %s (Spatial CV RMSE = %.4f, R² = %.3f). Spatial Durbin (SDM) decomposition shows income and home-value growth in hub counties (like Ada or Madison) spills over into adjacent commuter counties.",
+      "Idaho Spatial & ML Diagnostics: Raw Idaho county rents show strong spatial clustering (Global Moran's I = %.3f, p = %.4f). Across 5-fold contiguous spatial block CV, our top-performing model is %s (Spatial CV RMSE = %.4f, R-sq = %.3f). Spatial Durbin (SDM) decomposition shows income and home-value growth in hub counties (like Ada or Madison) spills over into adjacent commuter counties.",
       obs_diag$moran_i, obs_diag$p_value, best_row$Model[1], best_row$SpatialCV_RMSE[1], best_row$SpatialCV_R2[1]
     ))
   }
@@ -1105,7 +1118,7 @@ custom_css <- "
     border-radius: 1.05rem;
     padding: 0.95rem 1.15rem;
     box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.09);
-    transition: transform 0.22s cubic-bezier(.22,.61,.36,1), box-shadow 0.22s ease, border-color 0.22s ease;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
     animation: fadeSlideUp 0.55s ease-out both;
   }
   .kpi-card:hover {
@@ -1139,7 +1152,6 @@ custom_css <- "
     transition: box-shadow 0.25s ease;
     animation: fadeSlideUp 0.6s ease-out both;
   }
-  /* Pure Idaho Canvas: clean slate ocean/backdrop with zero external tile watermarks */
   .leaflet-container {
     background: radial-gradient(circle at 50% 45%, #e0f2fe 0%, #dbeafe 48%, #cbd5e1 100%) !important;
     border-radius: 0.85rem;
@@ -1237,7 +1249,7 @@ custom_css <- "
 "
 
 responsive_js <- "
-  $(document).on('shown.bs.tab', 'a[data-bs-toggle="tab"], button[data-bs-toggle="tab"]', function () {
+  $(document).on('shown.bs.tab', 'a[data-bs-toggle=\"tab\"], button[data-bs-toggle=\"tab\"]', function () {
     window.dispatchEvent(new Event('resize'));
   });
   $(document).on('keypress', '#ai_question', function(e) {
@@ -1257,7 +1269,6 @@ ui <- bslib::page_fluid(
   ),
   shiny::div(
     class = "container-fluid py-3 px-3 px-md-4",
-    # Adaptive Hero Header
     shiny::div(
       class = "hero-banner d-flex flex-wrap justify-content-between align-items-center gap-3",
       shiny::div(
@@ -1286,14 +1297,11 @@ ui <- bslib::page_fluid(
       )
     ),
 
-    # Responsive 4-Card KPI Strip
     shiny::uiOutput("kpi_strip"),
 
-    # Adaptive 12-Column Grid (Stacks cleanly on tablet/mobile, 3-panel on desktop)
     shiny::fluidRow(
       class = "g-3 align-items-stretch",
 
-      # Left Panel: Interactive Controls & Student Budget Simulator
       shiny::column(
         width = 12, lg = 3,
         bslib::card(
@@ -1386,12 +1394,13 @@ ui <- bslib::page_fluid(
         )
       ),
 
-      # Center Panel: Idaho-Locked Vector Map & Rich Data Explorer Tabs
       shiny::column(
         width = 12, lg = 6,
         bslib::navset_card_pill(
           id = "main_tabs",
-          wrapper = function(...) bslib::card(class = "glass-card h-100", ...),
+          wrapper = function(...) {
+            bslib::card(class = "glass-card h-100", ...)
+          },
           bslib::nav_panel(
             title = "Idaho Map",
             icon = shiny::icon("map"),
@@ -1401,7 +1410,7 @@ ui <- bslib::page_fluid(
               shiny::div(
                 class = "pt-2 px-2 small text-muted d-flex flex-wrap justify-content-between align-items-center gap-2",
                 shiny::span(shiny::icon("hand-pointer", class = "me-1 text-primary"), "Locked to Idaho's 44 counties • Dark borders = Campus Hubs • Click any county to inspect."),
-                shiny::actionButton("reset_idaho_zoom", "Reset Idaho View", icon = shiny::icon("compress-arrows-alt"), class = "btn btn-sm btn-outline-primary")
+                shiny::actionButton("reset_idaho_zoom", "Reset Idaho View", icon = shiny::icon("compress"), class = "btn btn-sm btn-outline-primary")
               )
             )
           ),
@@ -1457,7 +1466,6 @@ ui <- bslib::page_fluid(
         )
       ),
 
-      # Right Panel: Smart Idaho AI Housing Copilot
       shiny::column(
         width = 12, lg = 3,
         shiny::div(
@@ -1538,7 +1546,6 @@ server <- function(input, output, session) {
     df %>% dplyr::mutate(active_value = val)
   })
 
-  # Sync map click with county selector
   shiny::observeEvent(input$rent_map_shape_click, {
     click <- input$rent_map_shape_click
     if (!is.null(click$id) && nzchar(click$id)) {
@@ -1553,7 +1560,6 @@ server <- function(input, output, session) {
     }
   })
 
-  # Reset zoom strictly to Idaho bounding box
   shiny::observeEvent(input$reset_idaho_zoom, {
     bb <- sf::st_bbox(mapped_sf())
     leaflet::leafletProxy("rent_map") %>%
@@ -1576,7 +1582,16 @@ server <- function(input, output, session) {
           class = "kpi-card h-100",
           shiny::div(class = "kpi-label", "Idaho Statewide Median"),
           shiny::div(class = "kpi-value", sprintf("$%s/mo", format(round(m$median_rent_idaho), big.mark = ","))),
-          shiny::div(class = "kpi-foot", sprintf("Range: $%s (%s) – $%s (%s)", format(round(m$min_rent_val), big.mark = ","), m$min_rent_county, format(round(m$max_rent_val), big.mark = ","), m$max_rent_county))
+          shiny::div(
+            class = "kpi-foot",
+            sprintf(
+              "Range: $%s (%s) – $%s (%s)",
+              format(round(m$min_rent_val), big.mark = ","),
+              m$min_rent_county,
+              format(round(m$max_rent_val), big.mark = ","),
+              m$max_rent_county
+            )
+          )
         )
       ),
       shiny::column(
@@ -1643,7 +1658,6 @@ server <- function(input, output, session) {
       df$lisa_p
     )
 
-    # Pure Idaho-only vector map: zero third-party base tiles, strict Idaho maxBounds + minZoom
     m <- leaflet::leaflet(
       df,
       options = leaflet::leafletOptions(
@@ -1736,6 +1750,8 @@ server <- function(input, output, session) {
       moran_tbl = bundle()$moran_table
     )
     r <- adv$row
+    buf_cls <- if (adv$diff_budget >= 0) "text-success" else "text-danger"
+    buf_sign <- if (adv$diff_budget >= 0) "+" else "-"
 
     shiny::tagList(
       shiny::div(
@@ -1776,8 +1792,8 @@ server <- function(input, output, session) {
           class = "d-flex justify-content-between",
           shiny::span("Budget Buffer:"),
           shiny::strong(
-            class = if (adv$diff_budget >= 0) "text-success" else "text-danger",
-            sprintf("%s$%s / mo", ifelse(adv$diff_budget >= 0, "+", "-"), format(abs(round(adv$diff_budget)), big.mark = ","))
+            class = buf_cls,
+            sprintf("%s$%s / mo", buf_sign, format(abs(round(adv$diff_budget)), big.mark = ","))
           )
         )
       ),
@@ -1848,6 +1864,7 @@ server <- function(input, output, session) {
     pt_cols <- unname(lisa_palette_map[as.character(df$lisa_cluster)])
     pt_cex <- ifelse(df$is_campus_hub, 1.5, 1.05)
     pt_pch <- ifelse(df$is_campus_hub, 17, 19)
+    x_lbl <- if (m_id == "observed_eda") "Std. Idaho Median Rent (z)" else "Std. Model Residual (z)"
 
     op <- graphics::par(
       mai = c(0.48, 0.52, 0.30, 0.12),
@@ -1862,7 +1879,7 @@ server <- function(input, output, session) {
       df$lag_z_resid,
       xlim = range(c(df$z_resid, -3, 3), na.rm = TRUE),
       ylim = range(c(df$lag_z_resid, -3, 3), na.rm = TRUE),
-      xlab = if (m_id == "observed_eda") "Std. Idaho Median Rent (z)" else "Std. Model Residual (z)",
+      xlab = x_lbl,
       ylab = "Neighbor Spatial Lag (Wz)",
       pch = pt_pch,
       cex = pt_cex,
