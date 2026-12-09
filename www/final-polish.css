@@ -1,0 +1,53 @@
+/* Map height & crisp framing across mobile, tablet, and desktop */
+.leaflet-container,
+.html-widget.leaflet {
+  width: 100% !important;
+  height: 300px !important;
+  min-height: 280px !important;
+  border-radius: 12px !important;
+}
+
+/* Clean badge & button spacing on smaller screens */
+.badge,
+[class*="badge"] {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin-right: 6px;
+  margin-bottom: 6px;
+}
+
+.btn,
+button.btn,
+.action-button {
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-weight: 600;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.btn:hover,
+button.btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+/* Desktop & laptop side-by-side layout */
+@media (min-width: 960px) {
+  .leaflet-container,
+  .html-widget.leaflet {
+    height: 440px !important;
+  }
+
+  .scanner-split-row,
+  .main-workspace {
+    display: grid !important;
+    grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.15fr) !important;
+    gap: 18px !important;
+    align-items: start !important;
+  }
+}

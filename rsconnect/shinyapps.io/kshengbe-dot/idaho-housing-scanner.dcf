@@ -5,6 +5,6 @@ account: kshengbe-dot
 server: shinyapps.io
 hostUrl: https://api.shinyapps.io/v1
 appId: 18620128
-bundleId: 12926717
+bundleId: 12926769
 url: https://kshengbe-dot.shinyapps.io/idaho-housing-scanner/
 version: 1
