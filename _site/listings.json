@@ -2,6 +2,7 @@
   {
     "listing": "/index.html",
     "items": [
+      "/posts/idaho-housing-deep-dive/index.html",
       "/posts/spatial-and-ml-modeling/index.html",
       "/posts/spatial-durbin-lr-spillovers/index.html",
       "/posts/capstone-milestones/index.html",

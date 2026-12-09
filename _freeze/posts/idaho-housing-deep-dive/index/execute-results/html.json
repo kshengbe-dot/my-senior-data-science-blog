@@ -1,0 +1,17 @@
+{
+  "hash": "5a396fbf3e71616da6a828008ae498e9",
+  "result": {
+    "engine": "knitr",
+    "markdown": "---\ntitle: \"Why College Towns Warp Idaho's Rental Market\"\nauthor: \"Shengbe Koker\"\ndate: \"2026-12-09\"\nimage: \"../../assets/covers/hero-spatial.svg\"\ncategories: [Data Storytelling, Spatial Econometrics, Housing Affordability]\n---\n\n\n\n## 1. Per-Bed Pricing vs. County Median Rent\n\nIn college counties like Madison (BYU-Idaho) and Latah (University of Idaho), student housing is priced by the bed rather than the whole unit, while international students face credit and transit constraints near campus.\n\n\n\n::: {.cell}\n::: {.cell-output-display}\n![](index_files/figure-html/unnamed-chunk-1-1.png){width=672}\n:::\n:::\n",
+    "supporting": [
+      "index_files"
+    ],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

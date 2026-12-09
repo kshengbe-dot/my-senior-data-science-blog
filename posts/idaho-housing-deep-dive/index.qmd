@@ -1,0 +1,20 @@
+---
+title: "Why College Towns Warp Idaho's Rental Market"
+author: "Shengbe Koker"
+date: "2026-12-09"
+image: "../../assets/covers/hero-spatial.svg"
+categories: [Data Storytelling, Spatial Econometrics, Housing Affordability]
+---
+
+## 1. Per-Bed Pricing vs. County Median Rent
+
+In college counties like Madison (BYU-Idaho) and Latah (University of Idaho), student housing is priced by the bed rather than the whole unit, while international students face credit and transit constraints near campus.
+
+```{r}
+#| echo: false
+#| warning: false
+#| message: false
+library(ggplot2)
+df <- data.frame(hub = factor(c("Rexburg", "Pocatello", "Moscow", "Boise"), levels = c("Rexburg", "Pocatello", "Moscow", "Boise")), bed = c(465, 535, 765, 925), county = c(860, 910, 1090, 1480))
+ggplot(df, aes(y = hub)) + geom_segment(aes(x = bed, xend = county, yend = hub), color = "#64748b", linewidth = 2) + geom_point(aes(x = bed), color = "#22d3ee", size = 4) + geom_point(aes(x = county), color = "#60a5fa", size = 4) + labs(x = "Monthly Cost ($)", y = NULL, title = "Student Bed vs. County Median Gross Rent") + theme_minimal()
+```

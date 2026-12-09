@@ -1,3 +1,9 @@
+::: {.editorial-hero}
+<h1 class="hero-title">Where Spatial Data Meets Real-World Housing Decisions</h1>
+<p class="hero-lead">Shengbe Koker · 44-county Idaho housing &amp; spatial econometrics research.</p>
+<a href="posts/idaho-housing-deep-dive/index.html" class="hero-btn">Read Flagship Story</a>
+:::
+
 ---
 title: "Shengbe Koker | Data Science Portfolio"
 subtitle: "Idaho Student & International Housing Rent Analytics, Spatial Econometrics & Machine Learning"
