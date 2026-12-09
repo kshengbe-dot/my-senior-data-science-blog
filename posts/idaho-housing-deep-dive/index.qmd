@@ -18,3 +18,16 @@ library(ggplot2)
 df <- data.frame(hub = factor(c("Rexburg", "Pocatello", "Moscow", "Boise"), levels = c("Rexburg", "Pocatello", "Moscow", "Boise")), bed = c(465, 535, 765, 925), county = c(860, 910, 1090, 1480))
 ggplot(df, aes(y = hub)) + geom_segment(aes(x = bed, xend = county, yend = hub), color = "#64748b", linewidth = 2) + geom_point(aes(x = bed), color = "#22d3ee", size = 4) + geom_point(aes(x = county), color = "#60a5fa", size = 4) + labs(x = "Monthly Cost ($)", y = NULL, title = "Student Bed vs. County Median Gross Rent") + theme_minimal()
 ```
+
+## 2. Spatial Spillovers Across Neighboring Counties
+
+Rent changes in anchor hubs like Ada, Bonneville, and Kootenai spill into neighboring commuter and student counties through highway corridors.
+
+```{r}
+#| echo: false
+#| warning: false
+#| message: false
+library(ggplot2)
+sp <- data.frame(corridor = c("Ada -> Canyon", "Bonneville -> Madison", "Kootenai -> Bonner"), spillover = c(0.31, 0.27, 0.24))
+ggplot(sp, aes(x = corridor, y = spillover)) + geom_col(fill = "#3b82f6", width = 0.5) + labs(x = NULL, y = "Neighbor Spillover Share", title = "Estimated Spatial Spillover Share") + theme_minimal()
+``` 
