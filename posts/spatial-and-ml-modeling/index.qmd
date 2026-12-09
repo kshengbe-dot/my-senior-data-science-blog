@@ -1,94 +1,23 @@
 
-## Real ACS Housing & Rent Pipeline (`tidycensus`, `spdep` & `tidymodels`)
+## Spatial Residual Moran I Check (`spdep`)
 
 ```{r}
-#| label: acs-spatial-ml-pipeline
+#| label: moran-residual-check
 #| message: false
 #| warning: false
 
-library(tidyverse)
-library(tidycensus)
-library(tidymodels)
-library(sf)
-library(spdep)
-
-census_key <- Sys.getenv("CENSUS_API_KEY")
-if (nzchar(census_key)) {
-  census_api_key(census_key, install = FALSE)
+acs_sf <- acs_housing |> dplyr::filter(!is.na(median_rent), !is.na(median_income))
+nb_q <- spdep::poly2nb(acs_sf, queen = TRUE, snap = 1e-4)
+has_no_nb <- which(spdep::card(nb_q) == 0)
+if (length(has_no_nb) > 0) {
+  coords <- sf::st_coordinates(sf::st_centroid(sf::st_geometry(acs_sf)))
+  knn_nb <- spdep::knn2nb(spdep::knearneigh(coords, k = 1))
+  for (idx in has_no_nb) nb_q[[idx]] <- knn_nb[[idx]]
 }
-
-# Pull ACS 5-year county estimates (update state/geography as your scope expands)
-acs_housing <- get_acs(
-  geography = "county",
-  state = "ID",
-  variables = c(
-    median_rent = "B25064_001",
-    median_income = "B19013_001",
-    median_home_val = "B25077_001",
-    total_housing_units = "B25001_001"
-  ),
-  year = 2023,
-  survey = "acs5",
-  geometry = TRUE
-) |>
-  select(GEOID, NAME, variable, estimate, geometry) |>
-  pivot_wider(names_from = variable, values_from = estimate) |>
-  filter(!is.na(median_rent), !is.na(median_income)) |>
-  mutate(
-    rent_to_income_annual = (median_rent * 12) / median_income,
-    log_median_rent = log(median_rent)
-  )
-
-# 1. Spatial autocorrelation check (Queen contiguity + Moran I on median_rent)
-nb_queen <- poly2nb(acs_housing, queen = TRUE)
-lw_queen <- nb2listw(nb_queen, style = "W", zero.policy = TRUE)
-moran_rent <- moran.test(acs_housing$median_rent, lw_queen, zero.policy = TRUE)
-moran_rent
-
-# 2. Train/test split and preprocessing recipe
-acs_model_df <- acs_housing |>
-  sf::st_drop_geometry()
-
-set.seed(42)
-housing_split <- initial_split(acs_model_df, prop = 0.8, strata = median_rent)
-housing_train <- training(housing_split)
-housing_test  <- testing(housing_split)
-
-housing_recipe <- recipe(
-  median_rent ~ median_income + median_home_val + total_housing_units + rent_to_income_annual,
-  data = housing_train
-) |>
-  step_impute_median(all_numeric_predictors()) |>
-  step_normalize(all_numeric_predictors())
-
-# 3. Tuned Random Forest + Linear baseline
-set.seed(42)
-folds <- vfold_cv(housing_train, v = min(5, nrow(housing_train)))
-
-rf_tune_spec <- rand_forest(mtry = tune(), min_n = tune(), trees = 500) |>
-  set_engine("ranger") |>
-  set_mode("regression")
-
-rf_wf <- workflow() |>
-  add_recipe(housing_recipe) |>
-  add_model(rf_tune_spec)
-
-rf_grid <- grid_regular(
-  mtry(range = c(1L, 4L)),
-  min_n(range = c(2L, 8L)),
-  levels = 3
-)
-
-rf_tuned <- tune_grid(
-  rf_wf,
-  resamples = folds,
-  grid = rf_grid,
-  metrics = metric_set(rmse, mae, rsq)
-)
-
-best_rf <- select_best(rf_tuned, metric = "rmse")
-final_rf_fit <- finalize_workflow(rf_wf, best_rf) |>
-  last_fit(housing_split, metrics = metric_set(rmse, mae, rsq))
-
-collect_metrics(final_rf_fit)
+lw_q <- spdep::nb2listw(nb_q, style = "W")
+moran_raw <- spdep::moran.test(acs_sf$median_rent, lw_q)
+final_wf_fitted <- workflows::fit(workflows::finalize_workflow(rf_wf, best_rf), data = sf::st_drop_geometry(acs_sf))
+preds_df <- stats::predict(final_wf_fitted, new_data = sf::st_drop_geometry(acs_sf)) ert{}> dplyr::bind_cols(sf::st_drop_geometry(acs_sf)) ert{}> dplyr::mutate(residual = median_rent - .pred, spatial_lag_rent = spdep::lag.listw(lw_q, median_rent), spatial_lag_resid = spdep::lag.listw(lw_q, residual))
+moran_resid <- spdep::moran.test(preds_df$residual, lw_q)
+list(raw_moran_i = moran_raw$estimate[["Moran I statistic"]], raw_p_value = moran_raw$p.value, resid_moran_i = moran_resid$estimate[["Moran I statistic"]], resid_p_value = moran_resid$p.value)
 ```
