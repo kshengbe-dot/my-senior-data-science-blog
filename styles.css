@@ -1,116 +1,69 @@
-/* Adaptive, Responsive & Animated Theme for Shengbe Koker Data Science Portfolio */
-@keyframes fadeInSlide {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 :root {
-  --bg-top: #090d16;
-  --bg-mid: #172554;
-  --bg-bottom: #f1f5f9;
-  --card-bg: rgba(255, 255, 255, 0.96);
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: #eff6ff;
-  --text-main: #0f172a;
-  --text-muted: #475569;
+  --bbw-black: #05080f;
+  --bbw-panel: #0b1221;
+  --bbw-elevated: #111c33;
+  --bbw-white: #ffffff;
+  --bbw-silver: #cbd5e1;
+  --bbw-blue: #3b82f6;
+  --bbw-blue-deep: #1d4ed8;
+  --bbw-border: rgba(59, 130, 246, 0.35);
 }
 
-* {
-  box-sizing: border-box;
+@keyframes bbwPulseLine {
+  0%, 100% { border-color: rgba(59, 130, 246, 0.35); }
+  50% { border-color: rgba(255, 255, 255, 0.75); }
 }
 
-body {
-  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 240px, var(--bg-bottom) 480px, #e2e8f0 100%) no-repeat fixed;
-  color: var(--text-main);
-  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  overflow-x: hidden;
+body,
+.quarto-container,
+main.content {
+  background-color: var(--bbw-black) !important;
+  color: var(--bbw-white) !important;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
 }
 
-#quarto-header .navbar {
-  background: rgba(9, 13, 22, 0.92) !important;
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+.navbar,
+header#quarto-header .navbar {
+  background-color: var(--bbw-panel) !important;
+  border-bottom: 2px solid var(--bbw-blue) !important;
 }
 
-#quarto-header .navbar-brand,
-#quarto-header .nav-link {
-  color: #f8fafc !important;
-  font-weight: 600;
+.navbar a,
+.navbar-brand,
+.nav-link {
+  color: var(--bbw-white) !important;
 }
 
-#quarto-header .nav-link:hover {
+.navbar a:hover,
+.nav-link:hover {
   color: #93c5fd !important;
 }
 
-main.content,
-.title-block-banner,
-#title-block-header {
-  background: transparent;
-  animation: fadeInSlide 0.45s ease-out both;
-}
-
-.quarto-title-block .title,
-.quarto-title-block .subtitle,
-#title-block-header .title,
-#title-block-header .subtitle {
-  color: #f8fafc !important;
-}
-
-.quarto-grid-item.card,
-.card {
-  background: var(--card-bg);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 1rem;
-  box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.18);
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-  animation: fadeInSlide 0.55s ease-out both;
-}
-
-.quarto-grid-item.card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(37, 99, 235, 0.5);
-  box-shadow: 0 20px 36px -14px rgba(15, 23, 42, 0.28);
-}
-
-table {
-  display: block;
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+h1, h2, h3, h4, .title {
+  color: var(--bbw-white) !important;
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
 }
 
 a {
-  color: var(--accent);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
+  color: #60a5fa !important;
 }
 
 a:hover {
-  color: var(--accent-hover);
+  color: var(--bbw-white) !important;
 }
 
-.quarto-category {
-  background: var(--accent-soft) !important;
-  color: #1d4ed8 !important;
-  border: 1px solid rgba(37, 99, 235, 0.25) !important;
-  border-radius: 999px !important;
-  font-weight: 600;
+.card,
+.quarto-post,
+div.callout {
+  background-color: var(--bbw-panel) !important;
+  border: 1px solid var(--bbw-border) !important;
+  color: var(--bbw-white) !important;
+  border-radius: 12px;
+  animation: bbwPulseLine 5s ease-in-out infinite;
 }
 
-img[src*="profile.jpg"],
-.about-image {
-  border-radius: 1rem;
-  max-width: 100%;
-  height: auto;
-  box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.35);
-}
-
-blockquote {
-  background: rgba(239, 246, 255, 0.88);
-  border-left: 4px solid var(--accent);
-  border-radius: 0 0.75rem 0.75rem 0;
-  padding: 0.85rem 1.15rem;
-  color: var(--text-main);
+pre, code {
+  background-color: var(--bbw-elevated) !important;
+  color: #dbeafe !important;
+  border-color: var(--bbw-border) !important;
 }
