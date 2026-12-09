@@ -1,12 +1,15 @@
 ---
-title: "my-senior-data-science-blog"
+title: "Shengbe Koker | Data Science Portfolio"
+subtitle: "Real Estate Analytics, Spatial Econometrics & Machine Learning in R"
 listing:
   contents: posts
   sort: "date desc"
-  type: default
+  type: grid
   categories: true
   sort-ui: false
   filter-ui: false
 page-layout: full
 title-block-banner: true
 ---
+
+Welcome to my senior capstone blog! I am **Shengbe Mukeh Israel Koker**, a senior Data Science student at Brigham Young University-Idaho. This site documents my end-to-end analytical pipelines, spatial modeling workflows, and machine learning models in real estate analytics.
