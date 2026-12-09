@@ -1,9 +1,14 @@
-/* Premium atmospheric theme for Shengbe Koker Data Science Portfolio */
+/* Adaptive, Responsive & Animated Theme for Shengbe Koker Data Science Portfolio */
+@keyframes fadeInSlide {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 :root {
-  --bg-top: #0f172a;
-  --bg-mid: #1e293b;
+  --bg-top: #090d16;
+  --bg-mid: #172554;
   --bg-bottom: #f1f5f9;
-  --card-bg: rgba(255, 255, 255, 0.95);
+  --card-bg: rgba(255, 255, 255, 0.96);
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --accent-soft: #eff6ff;
@@ -11,16 +16,21 @@
   --text-muted: #475569;
 }
 
+* {
+  box-sizing: border-box;
+}
+
 body {
-  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 230px, var(--bg-bottom) 480px, #e2e8f0 100%) no-repeat fixed;
+  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 240px, var(--bg-bottom) 480px, #e2e8f0 100%) no-repeat fixed;
   color: var(--text-main);
   font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow-x: hidden;
 }
 
 #quarto-header .navbar {
-  background: rgba(15, 23, 42, 0.90) !important;
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(9, 13, 22, 0.92) !important;
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 #quarto-header .navbar-brand,
@@ -37,6 +47,7 @@ main.content,
 .title-block-banner,
 #title-block-header {
   background: transparent;
+  animation: fadeInSlide 0.45s ease-out both;
 }
 
 .quarto-title-block .title,
@@ -53,13 +64,21 @@ main.content,
   border: 1px solid rgba(148, 163, 184, 0.25);
   border-radius: 1rem;
   box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.18);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  animation: fadeInSlide 0.55s ease-out both;
 }
 
 .quarto-grid-item.card:hover {
   transform: translateY(-4px);
-  border-color: rgba(37, 99, 235, 0.45);
+  border-color: rgba(37, 99, 235, 0.5);
   box-shadow: 0 20px 36px -14px rgba(15, 23, 42, 0.28);
+}
+
+table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 a {
@@ -83,11 +102,13 @@ a:hover {
 img[src*="profile.jpg"],
 .about-image {
   border-radius: 1rem;
+  max-width: 100%;
+  height: auto;
   box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.35);
 }
 
 blockquote {
-  background: rgba(239, 246, 255, 0.85);
+  background: rgba(239, 246, 255, 0.88);
   border-left: 4px solid var(--accent);
   border-radius: 0 0.75rem 0.75rem 0;
   padding: 0.85rem 1.15rem;
