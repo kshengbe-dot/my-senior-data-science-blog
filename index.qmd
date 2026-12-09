@@ -1,15 +1,22 @@
 ---
 title: "Shengbe Koker | Data Science Portfolio"
-subtitle: "Real Estate Analytics, Spatial Econometrics & Machine Learning in R"
+subtitle: "Idaho Student & International Housing Rent Analytics, Spatial Econometrics & Machine Learning"
 listing:
   contents: posts
   sort: "date desc"
   type: grid
   categories: true
-  sort-ui: false
-  filter-ui: false
+  sort-ui: true
+  filter-ui: true
 page-layout: full
-title-block-banner: true
+title-block-banner: false
 ---
 
-Welcome to my senior capstone blog! I am **Shengbe Mukeh Israel Koker**, a senior Data Science student at Brigham Young University-Idaho. This site documents my end-to-end analytical pipelines, spatial modeling workflows, and machine learning models in real estate analytics.
+::: {.callout-tip appearance="simple"}
+## Featured Senior Capstone: Idaho Campus & International Student Rent Explorer
+Built for college students and international (`F-1` / `J-1`) students across all **44 Idaho counties**—comparing off-campus rents, international student communities, and spatial spillovers across **BYU-Idaho (Rexburg)**, **University of Idaho (Moscow)**, **Boise State (Boise)**, **Idaho State (Pocatello)**, **CWI**, and **CSI**.
+
+* **Live Portfolio & Blog:** [kshengbe-dot.github.io/my-senior-data-science-blog](https://kshengbe-dot.github.io/my-senior-data-science-blog/)
+* **Source Code & Shiny App (`app.R`):** [GitHub Repository](https://github.com/kshengbe-dot/my-senior-data-science-blog)
+* **Capstone Milestones:** [View Full Milestone Roadmap & Tracker](posts/capstone-milestones/index.qmd)
+:::

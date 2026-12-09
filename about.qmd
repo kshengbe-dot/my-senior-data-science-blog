@@ -4,20 +4,20 @@ image: profile.jpg
 about:
   template: jolla
   links:
-    - icon: linkedin
-      text: LinkedIn
-      href: https://linkedin.com/in/shengbe-koker
     - icon: github
-      text: Github
-      href: https://github.com/kshengbe-dot
-    - icon: envelope
-      text: Email
-      href: mailto:kok24001@byui.edu
+      text: GitHub Repository
+      href: https://github.com/kshengbe-dot/my-senior-data-science-blog
+    - icon: globe
+      text: Live Portfolio
+      href: https://kshengbe-dot.github.io/my-senior-data-science-blog/
 ---
 
-I am a senior Data Science student at Brigham Young University-Idaho specializing in statistical modeling, machine learning, and spatial analytics.
+I am a Senior Data Science student building end-to-end **spatial econometrics**, **tidymodels machine learning**, and **interactive R Shiny** applications.
 
-### Focus Areas
-* **Spatial Econometrics:** Integration of Census tract shapefiles (`sf`, `tidycensus`) with real estate listings.
-* **Machine Learning Pipelines:** Benchmarking tree-based ensembles (`ranger`, `xgboost`) and regularized regression (`tidymodels`).
-* **Interactive Data Products:** Quarto web publishing, reproducible R packages, and `leaflet` geospatial web applications.
+### Senior Capstone Focus
+My senior capstone models **off-campus student and international (`F-1` / `J-1`) rental affordability across all 44 counties in Idaho**, combining U.S. Census American Community Survey (ACS) micro-market indicators, leakage-free spatial block cross-validation (`rsample`, `workflowsets`), and Spatial Durbin (`SDM`) spillover estimation (`spdep`, `spatialreg`).
+
+### Quick Links
+* **Milestone 3 Post:** [Modeling Off-Campus Student & International Housing Rent Across Idaho's 44 Counties](posts/milestone-3-idaho-student-rent/index.qmd)
+* **Capstone Tracker:** [Capstone Roadmap & Milestone Tracker](posts/capstone-milestones/index.qmd)
+* **Project Proposal:** [Senior Project Proposal: Housing Market & Rental Price Analytics](posts/project-proposal/index.qmd)

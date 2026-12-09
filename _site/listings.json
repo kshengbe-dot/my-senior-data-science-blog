@@ -3,6 +3,9 @@
     "listing": "/index.html",
     "items": [
       "/posts/spatial-and-ml-modeling/index.html",
+      "/posts/spatial-durbin-lr-spillovers/index.html",
+      "/posts/capstone-milestones/index.html",
+      "/posts/milestone-3-idaho-student-rent/index.html",
       "/posts/data-wrangling-and-eda/index.html",
       "/posts/welcome/index.html",
       "/posts/project-proposal/index.html"
