@@ -1,162 +1,94 @@
----
-title: "Spatial Mapping & Valuation Models: Moving Into Phase 2"
-description: "Using the free U.S. Census Bureau API and tidycensus for spatial housing analysis, interactive leaflet mapping, and tidymodels benchmarks."
-author: "Shengbe Koker"
-date: "2026-12-08"
-categories: [Senior Project, Spatial Analysis, Machine Learning, tidymodels, R]
----
 
-::: {.callout-note}
-## Where Things Stand
-In my project proposal and EDA post, I planned to pull external spatial and demographic data rather than relying only on structural features. Here I use the free U.S. Census Bureau API—combining a direct 2020 Demographic Profile query with `tidycensus` ACS estimates—to map regional patterns in `sf` and `leaflet` and benchmark models in `tidymodels`.
-:::
-
-## 1. Using the Free U.S. Census Bureau API in R
-
-The U.S. Census Bureau provides a free public data API, making it straightforward to pull official demographic and housing indicators directly into R. Below I query the free 2020 Demographic Profile endpoint (`2020/dec/dp`, `DP1_0001C` for total population across states) to verify the live API connection before pulling county-level housing and income variables.
+## Real ACS Housing & Rent Pipeline (`tidycensus`, `spdep` & `tidymodels`)
 
 ```{r}
-#| label: census-free-api
+#| label: acs-spatial-ml-pipeline
 #| message: false
 #| warning: false
+
 library(tidyverse)
-library(httr2)
-library(jsonlite)
-
-census_key <- "d663951dd76227012f93c71d22c273310ff6ec2b"
-
-api_url <- paste0(
-  "[https://api.census.gov/data/2020/dec/dp](https://api.census.gov/data/2020/dec/dp)",
-  "?get=NAME,DP1_0001C&for=state:*&key=",
-  census_key
-)
-
-raw_json <- request(api_url) |>
-  req_perform() |>
-  resp_body_string() |>
-  fromJSON()
-
-state_pop_df <- as_tibble(raw_json[-1, ], .name_repair = ~raw_json[1, ]) |>
-  mutate(total_pop_2020 = as.numeric(DP1_0001C)) |>
-  arrange(desc(total_pop_2020)) |>
-  select(state_name = NAME, state_fips = state, total_pop_2020)
-
-head(state_pop_df, 8) |>
-  knitr::kable(
-    digits = 0,
-    caption = "Top 8 States by 2020 Total Population (Free U.S. Census Bureau API)"
-  )
-```
-
-## 2. Spatial Mapping With ACS Housing & Income Data (`tidycensus`, `sf` & `leaflet`)
-
-Next, I use `tidycensus` with the same free Census API key to pull 5-year ACS county estimates for **median household income** (`B19013_001`) and **median gross rent** (`B25064_001`), calculate an annualized rent-to-income ratio, and plot an interactive `leaflet` map.
-
-```{r}
-#| label: spatial-map
-#| message: false
-#| warning: false
-library(sf)
-library(leaflet)
 library(tidycensus)
+library(tidymodels)
+library(sf)
+library(spdep)
 
-census_api_key(census_key, install = FALSE)
+census_key <- Sys.getenv("CENSUS_API_KEY")
+if (nzchar(census_key)) {
+  census_api_key(census_key, install = FALSE)
+}
 
-acs_raw <- get_acs(
+# Pull ACS 5-year county estimates (update state/geography as your scope expands)
+acs_housing <- get_acs(
   geography = "county",
+  state = "ID",
   variables = c(
+    median_rent = "B25064_001",
     median_income = "B19013_001",
-    median_rent = "B25064_001"
+    median_home_val = "B25077_001",
+    total_housing_units = "B25001_001"
   ),
   year = 2023,
   survey = "acs5",
-  output = "wide",
-  geometry = TRUE,
-  resolution = "20m"
-)
+  geometry = TRUE
+) |>
+  select(GEOID, NAME, variable, estimate, geometry) |>
+  pivot_wider(names_from = variable, values_from = estimate) |>
+  filter(!is.na(median_rent), !is.na(median_income)) |>
+  mutate(
+    rent_to_income_annual = (median_rent * 12) / median_income,
+    log_median_rent = log(median_rent)
+  )
 
-census_map_df <- acs_raw |>
-  transmute(
-    GEOID,
-    NAME,
-    median_income = median_incomeE,
-    median_rent = median_rentE,
-    annual_rent_to_income = round(((median_rentE * 12) / median_incomeE) * 100, 1),
-    geometry
-  ) |>
-  filter(!is.na(median_income), !is.na(median_rent), median_income > 0) |>
-  st_transform(4326)
+# 1. Spatial autocorrelation check (Queen contiguity + Moran I on median_rent)
+nb_queen <- poly2nb(acs_housing, queen = TRUE)
+lw_queen <- nb2listw(nb_queen, style = "W", zero.policy = TRUE)
+moran_rent <- moran.test(acs_housing$median_rent, lw_queen, zero.policy = TRUE)
+moran_rent
 
-pal <- colorNumeric(palette = "viridis", domain = census_map_df$median_rent)
+# 2. Train/test split and preprocessing recipe
+acs_model_df <- acs_housing |>
+  sf::st_drop_geometry()
 
-leaflet(census_map_df) |>
-  addProviderTiles(providers$CartoDB.Positron) |>
-  addPolygons(
-    fillColor = ~pal(median_rent),
-    weight = 0.7,
-    opacity = 1,
-    color = "white",
-    fillOpacity = 0.75,
-    popup = ~paste0(
-      "<strong>", NAME, "</strong><br>",
-      "Median Gross Rent: $", format(median_rent, big.mark = ","), "/mo<br>",
-      "Median Income: $", format(median_income, big.mark = ",") , "/yr<br>",
-      "Annual Rent / Income: ", annual_rent_to_income, "%"
-    )
-  ) |>
-  addLegend(pal = pal, values = ~median_rent, title = "Median Rent ($/mo)", position = "bottomright")
-```
+set.seed(42)
+housing_split <- initial_split(acs_model_df, prop = 0.8, strata = median_rent)
+housing_train <- training(housing_split)
+housing_test  <- testing(housing_split)
 
-## 3. Benchmarking Models in `tidymodels`
-
-In my EDA post, I saw strong non-linear patterns and skewness, which pointed toward log-transforming valuation and comparing flexible models against linear baselines. Here I set up a 5-fold cross-validation workflow in `tidymodels` comparing Ridge (`glmnet`), Random Forest (`ranger`), and XGBoost (`xgboost`).
-
-```{r}
-#| label: model-benchmark
-#| message: false
-#| warning: false
-library(tidymodels)
-library(janitor)
-
-set.seed(2026)
-data("diamonds", package = "ggplot2")
-
-model_df <- diamonds |>
-  clean_names() |>
-  rename(
-    sqft = carat,
-    location_grade = cut,
-    market_tier = color,
-    clarity_grade = clarity,
-    valuation = price
-  ) |>
-  filter(sqft >= 0.4) |>
-  mutate(log_valuation = log(valuation)) |>
-  slice_sample(n = 2500)
-
-split_obj <- initial_split(model_df, prop = 0.80, strata = location_grade)
-train_df <- training(split_obj)
-folds <- vfold_cv(train_df, v = 5)
-
-rec <- recipe(log_valuation ~ sqft + location_grade + market_tier + clarity_grade, data = train_df) |>
-  step_dummy(all_nominal_predictors()) |>
-  step_zv(all_predictors()) |>
+housing_recipe <- recipe(
+  median_rent ~ median_income + median_home_val + total_housing_units + rent_to_income_annual,
+  data = housing_train
+) |>
+  step_impute_median(all_numeric_predictors()) |>
   step_normalize(all_numeric_predictors())
 
-wf_set <- workflow_set(
-  preproc = list(base = rec),
-  models = list(
-    Ridge = linear_reg(penalty = 0.05, mixture = 0) |> set_engine("glmnet"),
-    RF = rand_forest(trees = 200, min_n = 5) |> set_engine("ranger") |> set_mode("regression"),
-    XGB = boost_tree(trees = 200, tree_depth = 6, learn_rate = 0.05) |> set_engine("xgboost") |> set_mode("regression")
-  )
+# 3. Tuned Random Forest + Linear baseline
+set.seed(42)
+folds <- vfold_cv(housing_train, v = min(5, nrow(housing_train)))
+
+rf_tune_spec <- rand_forest(mtry = tune(), min_n = tune(), trees = 500) |>
+  set_engine("ranger") |>
+  set_mode("regression")
+
+rf_wf <- workflow() |>
+  add_recipe(housing_recipe) |>
+  add_model(rf_tune_spec)
+
+rf_grid <- grid_regular(
+  mtry(range = c(1L, 4L)),
+  min_n(range = c(2L, 8L)),
+  levels = 3
 )
 
-res <- wf_set |> workflow_map("fit_resamples", resamples = folds, metrics = metric_set(rmse, rsq))
-collect_metrics(res) |> knitr::kable(digits = 4)
+rf_tuned <- tune_grid(
+  rf_wf,
+  resamples = folds,
+  grid = rf_grid,
+  metrics = metric_set(rmse, mae, rsq)
+)
+
+best_rf <- select_best(rf_tuned, metric = "rmse")
+final_rf_fit <- finalize_workflow(rf_wf, best_rf) |>
+  last_fit(housing_split, metrics = metric_set(rmse, mae, rsq))
+
+collect_metrics(final_rf_fit)
 ```
-
-## 4. What I Still Want to Finish
-
-* **Focus Geography:** Narrow the Census API / `tidycensus` query to a specific state or metro county set (such as tracts) once I lock in my target market.
-* **Final Wrap-Up:** Compare final holdout metrics and document reusable R functions for my capstone.
