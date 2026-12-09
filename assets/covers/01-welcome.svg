@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient>
+  </defs>
+  <rect width="900" height="420" rx="18" fill="url(#g)"/>
+  <rect x="28" y="28" width="844" height="364" rx="12" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+<circle cx="740" cy="240" r="110" fill="rgba(56,189,248,0.15)"/><circle cx="740" cy="240" r="70" fill="rgba(56,189,248,0.25)"/><path d="M54 310 L260 310 L320 265 L410 290 L520 220 L630 250" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+  <text x="54" y="82" fill="#93c5fd" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700" letter-spacing="2.2">CHAPTER 01 · JANUARY 2026 · PORTFOLIO LAUNCH</text>
+  <text x="54" y="138" fill="#ffffff" font-family="Georgia, Times New Roman, serif" font-size="34" font-weight="700">Idaho Housing & Spatial Data Science</text>
+  <text x="54" y="180" fill="#e2e8f0" font-family="Georgia, Times New Roman, serif" font-size="26" font-weight="400">A Year-Long Investigation Into Rent, Campuses & Communities</text>
+</svg>

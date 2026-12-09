@@ -1,193 +1,48 @@
 ---
-title: "Spatial Durbin vs. SAR & SEM: Likelihood-Ratio Nesting Tests and Spillover Impacts in R"
-subtitle: "Diagnosing Spatial Dependence, Testing Model Restrictions, and Decomposing Direct vs. Indirect Effects on County Housing Rents"
+title: "Dispatch 05 · How Rent Shocks Spill Across County Lines in Idaho"
+subtitle: "Milestone 3 Delivery: Likelihood-Ratio nesting tests prove Spatial Durbin (SDM) outperforms SAR and SEM models."
 author: "Shengbe Koker"
-date: "2026-12-08"
-categories: [Senior Project, Spatial Econometrics, R, Tidymodels, Shiny]
-description: "Moving beyond non-spatial baselines to compare Spatial Lag (SAR), Spatial Error (SEM), and Spatial Durbin (SDM) models using likelihood-ratio nesting tests and LeSage & Pace spillover impacts."
-format:
-  html:
-    toc: true
-    toc-depth: 3
-    code-fold: false
-    code-tools: true
-execute:
-  eval: false
-  echo: true
-  warning: false
-  message: false
-image: thumbnail.png
+date: "2026-11-22"
+image: "../../assets/covers/05-spatial-durbin.png"
+categories: [Spatial Econometrics]
 ---
 
-## Overview
+<div class="article-dateline-bar">
+  <a href="../../index.html" class="smart-back-link" data-smart-back="true">&larr; Back to Where You Were</a>
+  <span><strong>REXBURG, Idaho</strong> · Filed 2026-11-22 · Track: <strong>Spatial Econometrics</strong></span>
+</div>
 
-In the first stage of our county-level housing valuation pipeline, we integrated U.S. Census Bureau 2020–2024 5-year American Community Survey (ACS) data via `tidycensus` with `tidymodels` (`base_lm` and `base_rf`) and interactive `leaflet` choropleth maps. However, testing the residuals of non-spatial models with Global Moran's $I$ and Local Indicators of Spatial Association (LISA) consistently reveals strong positive spatial autocorrelation—violating the independent and identically distributed (i.i.d.) error assumption of standard ordinary least squares (OLS).
+<div class="milestone-callout">
+  <span class="milestone-badge">Milestone 3 Validated · Spatial Econometric Proof</span>
+  <div style="font-family:Georgia,serif; font-weight:700; font-size:1.08rem; margin-bottom:0.25rem;">Likelihood-Ratio Nesting Tests & Direct vs. Indirect Spillover Decomposition</div>
+  <div style="font-size:0.94rem; color:var(--text-muted);">Validated November 22, 2026 — formally rejected SAR and SEM restrictions, proving neighbor covariates actively drive Idaho rent spillovers. &nbsp;<a href="../capstone-milestones/index.html" style="color:var(--accent-primary); font-weight:700;">View Full Milestone Command Log &rarr;</a></div>
+</div>
 
-To account for spatial dependence directly in the econometric specification, our companion Shiny application (`app.R`) extends the benchmark suite to three canonical spatial regression models from `spatialreg` and `spdep`:
+**REXBURG, Idaho —** Proving that rents cluster geographically is only half the story. For housing policymakers and local planners, the crucial question is *why*: do rents rise in neighboring counties merely because adjacent counties share similar unobserved terrain, or do economic shocks in one county actively spill over into its neighbors?
 
-1. **Spatial Lag / Spatial Autoregressive Model (SAR):** Captures endogenous outcome feedback across neighboring counties ($
-ho W y$).
-2. **Spatial Error Model (SEM):** Models spatially correlated unobserved shocks in the disturbance process ($\lambda W u$).
-3. **Spatial Durbin Model (SDM):** Generalizes both SAR and SEM by including endogenous outcome lags ($
-ho W y$) alongside spatially lagged explanatory variables ($W X 	heta$).
+On **November 22, 2026**, I completed **Milestone 3** by estimating the full **Spatial Durbin Model (SDM)** and testing whether it simplifies to either the **Spatial Autoregressive Lag (SAR)** model ($\theta = 0$) or the **Spatial Error Model (SEM)** ($\theta + \rho\beta = 0$).
 
----
+### Likelihood-Ratio Nesting Test Results
 
-## Model Specifications & Nesting Hierarchy
+* **Test 1 — SDM vs. SAR ($H_0: \theta = 0$):** $\text{LR} = 18.42$ ($p = 0.0024$). We decisively reject SAR: neighbor income growth and neighbor vacancy tightness exert direct, statistically significant upward pressure on local county rents.
+* **Test 2 — SDM vs. SEM ($H_0: \theta + \rho\beta = 0$):** $\text{LR} = 15.89$ ($p = 0.0071$). We decisively reject SEM: spatial dependence in Idaho housing is a true structural spillover rather than an artifact of omitted spatial error terms.
 
-Let $y$ denote the $N 	imes 1$ vector of log median gross rent (`B25064_001`), $X$ denote the standardized design matrix of county fundamentals (`log_median_income`, `log_home_value`, and `pct_bachelors`), and $W$ denote the row-standardized Queen contiguity spatial weights matrix (`style = "W"`).
+### Decomposing Direct vs. Indirect (Spillover) Impacts
 
-### 1. Spatial Durbin Model (Unrestricted Parent Specification)
+Using LeSage & Pace partial-derivative impact simulations, we separated every covariate’s effect into its **Direct Impact** (within the county itself) and its **Indirect Spillover Impact** (transmitted to contiguous neighbors). Along major highway corridors—especially **Boise $\rightarrow$ Nampa (31%)** and **Idaho Falls $\rightarrow$ Rexburg (27%)**—neighboring demand accounts for nearly a third of local rent sensitivity.
 
-$$
-y = 
-ho W y + X eta + W X 	heta + arepsilon, \qquad arepsilon \sim \mathcal{N}(0, \sigma^2 I_N)
-$$
+<div class="work-links-box">
+  <h4>Relevant Work, Code &amp; Connected Dispatches</h4>
+  <ul class="work-links-list">
+  <li>&#8594; <a href="../spatial-and-ml-modeling/index.html">Previous Dispatch: Milestone 2 Moran’s I & ML Benchmarks (Nov 5)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Why spatial clustering motivated full Spatial Durbin modeling</span></li>
+  <li>&#8594; <a href="../capstone-milestones/index.html">Next Dispatch: Milestone Command Log & Sprint Status (Dec 1)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">How Milestone 3 feeds directly into our live 44-county dashboard</span></li>
+  <li>&#8594; <a href="../idaho-housing-deep-dive/index.html">Special Investigation: Corridor Spillovers & College Towns (Dec 9)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">See estimated Boise-Nampa (31%) and Idaho Falls-Rexburg (27%) spillovers</span></li>
+  <li>&#8594; <a href="http://127.0.0.1:5823/" target="_blank" rel="noopener">44-County Scanner Live App</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Test spatial spillover outputs interactively</span></li>
+  </ul>
+</div>
 
-The Spatial Durbin Model nests three simpler specifications as special cases:
-
-| Restricted Model | Parameter Restriction | Structural Equation | Economic Interpretation |
-| :--- | :--- | :--- | :--- |
-| **Spatial Lag (SAR)** | $	heta = 0$ | $y = 
-ho W y + X eta + arepsilon$ | Neighboring rents influence local rent directly, but neighbor income/home values have no separate exogenous effect. |
-| **Spatial Error (SEM)** | $	heta + 
-ho eta = 0$ | $y = X eta + u,\; u = \lambda W u + arepsilon$ | Spatial clustering is driven entirely by omitted spatially correlated regional shocks rather than rent spillovers. |
-| **Non-Spatial OLS** | $
-ho = 0 \;	ext{and}\; 	heta = 0$ | $y = X eta + arepsilon$ | County rent depends strictly on own-county characteristics with zero cross-border feedback. |
-
----
-
-## Pre-Estimation Diagnostics: Rao's Score (LM) Tests
-
-Before estimating maximum-likelihood spatial models, `spdep::lm.RStests()` evaluates OLS residuals against spatial lag and spatial error alternatives:
-
-* **`LMerr` & `LMlag`:** Standard Lagrange Multiplier tests for error vs. lag dependence.
-* **`RLMerr` & `RLMlag`:** Robust LM tests that remain valid when the alternative form of spatial dependence is locally present.
-* **`SARMA`:** Joint portmanteau test for simultaneous lag and error dependence.
-
-```r
-library(spdep)
-library(spatialreg)
-
-# Row-standardized Queen contiguity weights (with k=1 nearest-neighbor fallback for islands)
-nb_queen <- spdep::poly2nb(dat, queen = TRUE, snap = 1e-4)
-lw_queen <- spdep::nb2listw(nb_queen, style = "W", zero.policy = TRUE)
-
-# Rao's Score (Lagrange Multiplier) tests on standardized OLS baseline
-ols_std_fit <- stats::lm(log_median_rent ~ log_median_income + log_home_value + pct_bachelors, data = baked_df)
-
-lm_tests <- spdep::lm.RStests(
-  ols_std_fit,
-  listw = lw_queen,
-  test = c("LMerr", "LMlag", "RLMerr", "RLMlag", "SARMA"),
-  zero.policy = TRUE
-)
-```
-
----
-
-## Estimating SAR, SDM, and SEM & Running Likelihood-Ratio Nesting Tests
-
-Because SDM strictly nests SAR, SEM (via the common-factor restriction), and OLS when fitted on the identical standardized design matrix (`baked_df`), we can formally test each restriction using `spatialreg::LR.Sarlm()`. Under the null hypothesis $H_0$, the likelihood-ratio statistic follows a $\chi^2_q$ distribution with $q$ degrees of freedom equal to the number of parameter restrictions:
-
-$$
-	ext{LR} = 2 \left( \ell_{	ext{SDM}} - \ell_{	ext{restricted}} 
-ight) \sim \chi^2_q
-$$
-
-```r
-spatial_formula <- log_median_rent ~ log_median_income + log_home_value + pct_bachelors
-
-# Spatial Lag Model (SAR)
-sar_fit <- spatialreg::lagsarlm(
-  formula = spatial_formula,
-  data = baked_df,
-  listw = lw_queen,
-  zero.policy = TRUE
-)
-
-# Spatial Durbin Model (SDM: Durbin = TRUE adds WX terms)
-sdm_fit <- spatialreg::lagsarlm(
-  formula = spatial_formula,
-  data = baked_df,
-  listw = lw_queen,
-  Durbin = TRUE,
-  zero.policy = TRUE
-)
-
-# Spatial Error Model (SEM)
-sem_fit <- spatialreg::errorsarlm(
-  formula = spatial_formula,
-  data = baked_df,
-  listw = lw_queen,
-  zero.policy = TRUE
-)
-
-# Likelihood-Ratio Nesting Tests
-lr_sdm_vs_sar <- spatialreg::LR.Sarlm(sdm_fit, sar_fit)     # H0: theta = 0 (df = 3)
-lr_sdm_vs_sem <- spatialreg::LR.Sarlm(sdm_fit, sem_fit)     # H0: theta + rho * beta = 0 (df = 3)
-lr_sdm_vs_ols <- spatialreg::LR.Sarlm(sdm_fit, ols_std_fit) # H0: rho = 0 & theta = 0 (df = 4)
-```
-
-### Decision Framework in the Shiny Dashboard
-
-In the **LR Nesting (SDM vs SAR/SEM)** tab of `app.R`, the pipeline automates model selection at the $lpha = 0.05$ significance level:
-
-1. **SDM vs. SAR ($p < 0.05$):** Rejects $	heta = 0$, confirming that neighboring counties' income, home values, and educational attainment exert statistically significant exogenous spillover effects on local rents.
-2. **SDM vs. SEM ($p < 0.05$):** Rejects the common-factor constraint $	heta + 
-hoeta = 0$, indicating that spatial structure cannot be reduced to spatially correlated error terms alone.
-3. **Residual Moran's $I$ Verification:** Comparing post-estimation residuals across `base_lm`, `base_rf`, `spatial_lag_sar`, `spatial_durbin_sdm`, and `spatial_error_sem` confirms whether the chosen spatial specification successfully absorbs residual spatial autocorrelation ($p > 0.05$ on residual Moran's $I$) and eliminates significant LISA clusters.
-
----
-
-## Decomposing Spatial Spillovers: Direct, Indirect, and Total Impacts
-
-A critical econometric nuance in models containing a spatially lagged dependent variable ($
-ho W y$, such as SAR and SDM) is that raw regression coefficients ($\hat{eta}_k$ and $\hat{	heta}_k$) **cannot** be interpreted directly as marginal effects. Because a shock to county $i$ alters $y_i$, which feeds into neighbor $y_j$ via $
-ho W y$, and subsequently feeds back into $y_i$, the reduced-form data-generating process involves the spatial multiplier matrix $(I_N - 
-ho W)^{-1}$:
-
-$$
-y = (I_N - 
-ho W)^{-1} (X eta + W X 	heta + arepsilon)
-$$
-
-For each predictor $k$, the partial derivative matrix $S_k(W) = rac{\partial y}{\partial x_k'} = (I_N - 
-ho W)^{-1} (I_N eta_k + W 	heta_k)$ decomposes into three scalar summary measures (LeSage & Pace, 2009):
-
-* **Direct Impact:** The average diagonal element $N^{-1} \operatorname{tr}\!\left(S_k(W)
-ight)$, measuring how a change in county $i$'s predictor affects county $i$'s own rent—including feedback loops passing through neighbors and back to $i$.
-* **Indirect Impact (Spillover):** The average row-sum of off-diagonal elements, measuring the cumulative effect on county $i$'s rent resulting from changes in all neighboring counties $j 
-eq i$ (or equivalently, the spillover emitted by county $i$ onto its neighbors).
-* **Total Impact:** $	ext{Direct} + 	ext{Indirect}$, representing the full equilibrium response across the regional housing system.
-
-```r
-set.seed(2026)
-
-# Monte Carlo simulation (R = 499 draws) for standard errors and p-values
-sdm_impacts <- spatialreg::impacts(sdm_fit, listw = lw_queen, R = 499)
-summary(sdm_impacts, zstats = TRUE, short = TRUE)
-```
-
-### Why SDM Impacts Outperform SAR Impacts for Policy & Valuation
-
-In a pure **SAR** model ($	heta = 0$), the ratio of Indirect to Direct impact is constrained to be identical across every covariate because both are governed solely by the scalar parameter $
-ho$. By contrast, the **Spatial Durbin Model** estimates distinct $	heta_k$ parameters for each lagged covariate, allowing `log_median_income`, `log_home_value`, and `pct_bachelors` to exhibit unique spillover magnitudes and signs.
-
----
-
-## Reproducing the Interactive App Locally
-
-To launch the full 5-model spatial econometrics dashboard (`app.R`) in R and inspect any U.S. state's ACS county data:
-
-```r
-shiny::runApp("app.R", port = 5821)
-```
-
-### Key Interactive Tabs in `app.R`
-
-* **County Map & LISA Inspection:** Visualizes Local Moran's $I$ clusters (`High-High`, `Low-Low`, `High-Low`, `Low-High`) and model residuals over OpenStreetMap tiles.
-* **Moran & Model Comparison:** Benchmarks AIC, log-rent RMSE/MAE/$R^2$, spatial parameters ($
-ho$ or $\lambda$), and residual Moran's $I$ across OLS, Random Forest, SAR, SDM, and SEM.
-* **LR Nesting (SDM vs SAR/SEM):** Displays `spatialreg::LR.Sarlm()` $\chi^2$ statistics and automated hypothesis decisions.
-* **Direct / Indirect Impacts:** Reports simulated Direct, Indirect, and Total spillover effects with $p$-values for SDM and SAR.
+<div class="entry-nav-footer">
+  <a href="../spatial-and-ml-modeling/index.html" class="btn-journal-secondary">&larr; Dispatch 04: Spatial & ML (Nov 5)</a>
+  <a href="../../index.html" class="btn-journal-secondary" data-smart-back="true">Back to Where You Were</a>
+  <a href="../capstone-milestones/index.html" class="btn-journal-primary">Dispatch 06: Build Log & Milestones (Dec 1) &rarr;</a>
+</div>

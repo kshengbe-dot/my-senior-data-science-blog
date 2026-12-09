@@ -1,16 +1,10 @@
-::: {.editorial-hero}
-<h1 class="hero-title">Where Spatial Data Meets Real-World Housing Decisions</h1>
-<p class="hero-lead">Shengbe Koker · 44-county Idaho housing &amp; spatial econometrics research.</p>
-<a href="posts/idaho-housing-deep-dive/index.html" class="hero-btn">Read Flagship Story</a>
-:::
-
 ---
-title: "Shengbe Koker | Data Science Portfolio"
-subtitle: "Idaho Student & International Housing Rent Analytics, Spatial Econometrics & Machine Learning"
+pagetitle: "Shengbe Koker — Data Science Research Journal"
 listing:
   contents: posts
-  sort: "date desc"
+  sort: "date asc"
   type: grid
+  grid-columns: 3
   categories: true
   sort-ui: true
   filter-ui: true
@@ -18,11 +12,41 @@ page-layout: full
 title-block-banner: false
 ---
 
-::: {.callout-tip appearance="simple"}
-## Featured Senior Capstone: Idaho Campus & International Student Rent Explorer
-Built for college students and international (`F-1` / `J-1`) students across all **44 Idaho counties**—comparing off-campus rents, international student communities, and spatial spillovers across **BYU-Idaho (Rexburg)**, **University of Idaho (Moscow)**, **Boise State (Boise)**, **Idaho State (Pocatello)**, **CWI**, and **CSI**.
-
-* **Live Portfolio & Blog:** [kshengbe-dot.github.io/my-senior-data-science-blog](https://kshengbe-dot.github.io/my-senior-data-science-blog/)
-* **Source Code & Shiny App (`app.R`):** [GitHub Repository](https://github.com/kshengbe-dot/my-senior-data-science-blog)
-* **Capstone Milestones:** [View Full Milestone Roadmap & Tracker](posts/capstone-milestones/index.qmd)
+::: {.journal-header-card}
+<div>
+<span class="journal-kicker">Investigative Data Science Journal · Fall 2026</span>
+<h1 class="journal-headline">How Rent, College Towns &amp; Neighboring Counties Shape Housing in Idaho</h1>
+<p style="color:var(--text-muted); font-size:1.05rem;">Welcome to my ongoing Fall 2026 senior capstone investigation. Class began in September, with my first dispatch filed on <strong>September 22, 2026</strong>, and we have been building, auditing, and expanding this 44-county Idaho housing pipeline continuously through today, <strong>December 9, 2026</strong>—linking U.S. Census ingestion, spatial spillover models (<strong>SDM, SAR, and SEM</strong>), and live student rent benchmarks.</p>
+<div style="margin-top:1.15rem; display:flex; flex-wrap:wrap; gap:0.65rem;">
+<a href="posts/welcome/index.html" class="btn-journal-primary">Read Dispatch 01 (Sep 22) &rarr;</a>
+<a href="posts/idaho-housing-deep-dive/index.html" class="btn-journal-secondary">Latest Feature Report (Dec 9)</a>
+</div>
+</div>
+<div class="author-profile-panel">
+<img src="assets/author-portrait.jpg" alt="Shengbe Koker" class="author-profile-photo" />
+<div style="font-family:Georgia,serif; font-weight:700; font-size:1.12rem; color:var(--text-main);">Shengbe Koker</div>
+<div style="font-size:0.86rem; color:var(--text-muted); margin-top:3px;">Senior Data Science Capstone<br/>Rexburg, Idaho</div>
+</div>
 :::
+
+::: {.status-strip}
+<div><span class="live-pulse-dot"></span><strong>Live Newsroom &amp; Build Status (Dec 9, 2026):</strong> Started <strong>Sep 22, 2026</strong> and actively building today — all 4 capstone milestones linked across 8 investigative dispatches and our interactive 44-County Rent &amp; Buy Scanner.</div>
+<a href="http://127.0.0.1:5823/" target="_blank" style="font-weight:700; color:inherit; text-decoration:underline;">Open 44-County Scanner &#8599;</a>
+:::
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-value" data-count-to="44">44</div><div class="kpi-label">Idaho Counties Modeled</div></div>
+  <div class="kpi-card"><div class="kpi-value" data-count-to="0.64" data-decimals="2">0.64</div><div class="kpi-label">Global Moran’s I Clustering</div></div>
+  <div class="kpi-card"><div class="kpi-value" data-count-to="31" data-suffix="%">31%</div><div class="kpi-label">Peak Corridor Rent Spillover</div></div>
+  <div class="kpi-card"><div class="kpi-value" data-count-to="8">8</div><div class="kpi-label">Investigative Dispatches</div></div>
+</div>
+
+## Chronological Journal Dispatches (Sep 22 – Dec 9, 2026)
+
+<div class="category-pill-bar" role="group" aria-label="Filter journal entries by track">
+<button type="button" class="category-pill-btn active" data-filter-cat="all">All Dispatches (8)</button>
+<button type="button" class="category-pill-btn" data-filter-cat="Foundations">Foundations (2)</button>
+<button type="button" class="category-pill-btn" data-filter-cat="EDA & Modeling">EDA &amp; Modeling (2)</button>
+<button type="button" class="category-pill-btn" data-filter-cat="Spatial Econometrics">Spatial Econometrics (2)</button>
+<button type="button" class="category-pill-btn" data-filter-cat="Housing & Student Rent">Housing &amp; Student Rent (2)</button>
+</div>

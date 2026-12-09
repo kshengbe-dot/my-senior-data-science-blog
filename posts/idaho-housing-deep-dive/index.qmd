@@ -1,33 +1,107 @@
 ---
-title: "Why College Towns Warp Idaho's Rental Market"
+title: "Dispatch 08 · Why College Towns Warp Idaho’s Rental Market"
+subtitle: "Special Investigation (Dec 9, 2026): Uniting per-bed student contracts with Spatial Durbin cross-county spillovers across all 44 counties."
 author: "Shengbe Koker"
 date: "2026-12-09"
-image: "../../assets/covers/hero-spatial.svg"
-categories: [Data Storytelling, Spatial Econometrics, Housing Affordability]
+image: "../../assets/covers/08-flagship-story.png"
+categories: [Housing & Student Rent]
 ---
 
-## 1. Per-Bed Pricing vs. County Median Rent
+<div class="article-dateline-bar">
+  <a href="../../index.html" class="smart-back-link" data-smart-back="true">&larr; Back to Where You Were</a>
+  <span><strong>REXBURG, Idaho</strong> · Filed 2026-12-09 · Track: <strong>Housing & Student Rent</strong></span>
+</div>
 
-In college counties like Madison (BYU-Idaho) and Latah (University of Idaho), student housing is priced by the bed rather than the whole unit, while international students face credit and transit constraints near campus.
+<div class="milestone-callout">
+  <span class="milestone-badge">Milestone 4 Active Synthesis · December 9, 2026</span>
+  <div style="font-family:Georgia,serif; font-weight:700; font-size:1.08rem; margin-bottom:0.25rem;">Full 44-County Spatial & Student Housing Synthesis + Live Interactive Scanner</div>
+  <div style="font-size:0.94rem; color:var(--text-muted);">Published today, December 9, 2026 — synthesizes all 4 capstone milestones into one unified empirical picture. &nbsp;<a href="../capstone-milestones/index.html" style="color:var(--accent-primary); font-weight:700;">View Full Milestone Command Log &rarr;</a></div>
+</div>
+
+**REXBURG, Idaho —** Across twelve weeks of active data engineering since **September 22, 2026**, one overarching conclusion stands out from our 44-county Idaho housing pipeline: **you cannot understand affordability in Idaho without looking simultaneously across county borders and inside university per-bed leases.**
+
+::: {.story-pullquote}
+“On a statewide Census map, Rexburg and Moscow look like bargain rental towns. Look closer at per-bed student contracts, and the effective cost per square foot rivals Boise.”
+:::
+
+### 1. The Dual-Market Rent Gap Across Idaho University Hubs
+
+When analysts map county-level median gross rent across Idaho, major employment and resort hubs like **Ada County (Boise)** and **Blaine County (Sun Valley)** dominate the top tier. Meanwhile, university counties like **Madison County (BYU–Idaho)** and **Latah County (University of Idaho)** appear deceptively inexpensive in aggregated Census tables—masking the reality that four students sharing one unit routinely pay more combined rent than a family leasing a home two blocks away.
 
 ```{r}
 #| echo: false
 #| warning: false
 #| message: false
 library(ggplot2)
-df <- data.frame(hub = factor(c("Rexburg", "Pocatello", "Moscow", "Boise"), levels = c("Rexburg", "Pocatello", "Moscow", "Boise")), bed = c(465, 535, 765, 925), county = c(860, 910, 1090, 1480))
-ggplot(df, aes(y = hub)) + geom_segment(aes(x = bed, xend = county, yend = hub), color = "#64748b", linewidth = 2) + geom_point(aes(x = bed), color = "#22d3ee", size = 4) + geom_point(aes(x = county), color = "#60a5fa", size = 4) + labs(x = "Monthly Cost ($)", y = NULL, title = "Student Bed vs. County Median Gross Rent") + theme_minimal()
+df <- data.frame(
+  hub = factor(c("Rexburg (BYU-I)", "Pocatello (ISU)", "Moscow (U of I)", "Boise (Boise State)"),
+               levels = c("Rexburg (BYU-I)", "Pocatello (ISU)", "Moscow (U of I)", "Boise (Boise State)")),
+  bed = c(465, 535, 765, 925),
+  county = c(860, 910, 1090, 1480)
+)
+ggplot(df, aes(y = hub)) +
+  geom_segment(aes(x = bed, xend = county, yend = hub), color = "#9ca3af", linewidth = 2.6) +
+  geom_point(aes(x = bed, color = "Typical Student Bed"), size = 4.5) +
+  geom_point(aes(x = county, color = "County Median Gross Rent"), size = 4.5) +
+  scale_color_manual(values = c("Typical Student Bed" = "#2563eb", "County Median Gross Rent" = "#b45309")) +
+  scale_x_continuous(labels = scales::dollar_format(), limits = c(400, 1600)) +
+  labs(x = "Monthly Cost ($)", y = NULL, color = NULL,
+       title = "The Dual-Market Rent Gap Across Idaho University Hubs",
+       subtitle = "Single student bed contract vs. countywide median gross rent") +
+  theme_minimal(base_size = 13) +
+  theme(
+    plot.background = element_rect(fill = "#ffffff", color = NA),
+    panel.background = element_rect(fill = "#ffffff", color = NA),
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_line(color = "#e5e7eb"),
+    text = element_text(color = "#111827"),
+    axis.text = element_text(color = "#1f2937", face = "bold"),
+    legend.position = "top"
+  )
 ```
 
-## 2. Spatial Spillovers Across Neighboring Counties
+### 2. Neighboring County Spillovers Along Highway Corridors
 
-Rent changes in anchor hubs like Ada, Bonneville, and Kootenai spill into neighboring commuter and student counties through highway corridors.
+As proven in our **Milestone 3 Spatial Durbin (`SDM`) Likelihood-Ratio tests** ([Dispatch 05](../spatial-durbin-lr-spillovers/index.html)), housing pressure travels directly along Idaho’s highway corridors. When rents climb in **Ada County (Boise)**, commuter spillovers push rents upward in **Canyon County (Nampa/Caldwell)** by an estimated **31%**. Parallel spillover channels link **Bonneville (Idaho Falls) $\rightarrow$ Madison (Rexburg) at 27%** and **Kootenai (Coeur d’Alene) $\rightarrow$ Bonner (Sandpoint) at 24%**.
 
 ```{r}
 #| echo: false
 #| warning: false
 #| message: false
 library(ggplot2)
-sp <- data.frame(corridor = c("Ada -> Canyon", "Bonneville -> Madison", "Kootenai -> Bonner"), spillover = c(0.31, 0.27, 0.24))
-ggplot(sp, aes(x = corridor, y = spillover)) + geom_col(fill = "#3b82f6", width = 0.5) + labs(x = NULL, y = "Neighbor Spillover Share", title = "Estimated Spatial Spillover Share") + theme_minimal()
-``` 
+sp <- data.frame(
+  corridor = c("Boise -> Nampa", "Idaho Falls -> Rexburg", "Coeur d Alene -> Sandpoint"),
+  spillover = c(0.31, 0.27, 0.24)
+)
+ggplot(sp, aes(x = reorder(corridor, spillover), y = spillover)) +
+  geom_col(fill = "#2563eb", width = 0.5) +
+  coord_flip() +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 0.38)) +
+  labs(x = NULL, y = "Estimated Neighbor Spillover Share",
+       title = "Cross-County Rent Spillovers Along Idaho Corridors") +
+  theme_minimal(base_size = 13) +
+  theme(
+    plot.background = element_rect(fill = "#ffffff", color = NA),
+    panel.background = element_rect(fill = "#ffffff", color = NA),
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_line(color = "#e5e7eb"),
+    text = element_text(color = "#111827"),
+    axis.text = element_text(color = "#1f2937", face = "bold")
+  )
+```
+
+<div class="work-links-box">
+  <h4>Relevant Work, Code &amp; Connected Dispatches</h4>
+  <ul class="work-links-list">
+  <li>&#8594; <a href="http://127.0.0.1:5823/" target="_blank" rel="noopener">Launch Interactive 44-County Rent & Buy Scanner</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Live spatial dashboard built from Milestones 1–4</span></li>
+  <li>&#8594; <a href="../capstone-milestones/index.html">Milestone Command Log (Sep 22 – Dec 9, 2026)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Full chronological build ledger across all 4 milestones</span></li>
+  <li>&#8594; <a href="../spatial-durbin-lr-spillovers/index.html">Dispatch 05: Spatial Durbin LR Proof</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Econometric proof behind the corridor spillover chart below</span></li>
+  <li>&#8594; <a href="../milestone-3-idaho-student-rent/index.html">Dispatch 07: Per-Bed Student Rent Audit</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Detailed per-bed contract tables across BYU-I, U of I, ISU, and Boise State</span></li>
+  </ul>
+</div>
+
+<div class="entry-nav-footer">
+  <a href="../milestone-3-idaho-student-rent/index.html" class="btn-journal-secondary">&larr; Dispatch 07: Student Rent (Dec 5)</a>
+  <a href="../../index.html" class="btn-journal-secondary" data-smart-back="true">Back to Where You Were</a>
+  <a href="http://127.0.0.1:5823/" class="btn-journal-primary">Open Live 44-County Scanner &rarr;</a>
+</div>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#064e3b"/><stop offset="100%" stop-color="#047857"/></linearGradient>
+  </defs>
+  <rect width="900" height="420" rx="18" fill="url(#g)"/>
+  <rect x="28" y="28" width="844" height="364" rx="12" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+<line x1="80" y1="295" x2="820" y2="295" stroke="rgba(255,255,255,0.35)" stroke-width="4"/><circle cx="160" cy="295" r="14" fill="#34d399"/><circle cx="380" cy="295" r="14" fill="#34d399"/><circle cx="600" cy="295" r="14" fill="#fbbf24"/><circle cx="800" cy="295" r="14" fill="#93c5fd"/>
+  <text x="54" y="82" fill="#93c5fd" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700" letter-spacing="2.2">CHAPTER 06 · OCTOBER 2026 · MILESTONE TRACKER</text>
+  <text x="54" y="138" fill="#ffffff" font-family="Georgia, Times New Roman, serif" font-size="34" font-weight="700">Capstone Roadmap & Execution Timeline</text>
+  <text x="54" y="180" fill="#e2e8f0" font-family="Georgia, Times New Roman, serif" font-size="26" font-weight="400">From Raw ACS Ingestion to Interactive Spatial Diagnostics</text>
+</svg>

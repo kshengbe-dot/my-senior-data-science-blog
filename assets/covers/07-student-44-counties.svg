@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f766e"/></linearGradient>
+  </defs>
+  <rect width="900" height="420" rx="18" fill="url(#g)"/>
+  <rect x="28" y="28" width="844" height="364" rx="12" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+<rect x="560" y="235" width="44" height="105" rx="6" fill="#38bdf8"/><rect x="620" y="205" width="44" height="135" rx="6" fill="#22d3ee"/><rect x="680" y="175" width="44" height="165" rx="6" fill="#fbbf24"/><rect x="740" y="150" width="44" height="190" rx="6" fill="#f87171"/>
+  <text x="54" y="82" fill="#93c5fd" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700" letter-spacing="2.2">CHAPTER 07 · NOVEMBER 2026 · 44-COUNTY STUDY</text>
+  <text x="54" y="138" fill="#ffffff" font-family="Georgia, Times New Roman, serif" font-size="34" font-weight="700">Off-Campus Student & International Housing</text>
+  <text x="54" y="180" fill="#e2e8f0" font-family="Georgia, Times New Roman, serif" font-size="26" font-weight="400">Comparing Per-Bed Contracts Across BYU-I, U of I, Boise State & ISU</text>
+</svg>

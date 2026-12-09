@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b132b"/>
+      <stop offset="55%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <clipPath id="faceClip">
+      <circle cx="155" cy="170" r="88"/>
+    </clipPath>
+  </defs>
+  <rect width="880" height="340" rx="24" fill="url(#bgGrad)"/>
+  <circle cx="155" cy="170" r="95" fill="none" stroke="#38bdf8" stroke-width="4"/>
+  <circle cx="155" cy="170" r="88" fill="#1e293b"/>
+  <image href="../../profile.jpg" x="67" y="82" width="176" height="176" preserveAspectRatio="xMidYMid slice" clip-path="url(#faceClip)"/>
+  <text x="285" y="108" fill="#38bdf8" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="700" letter-spacing="2.5">DATA JOURNALISM · SPATIAL ECONOMETRICS</text>
+  <text x="285" y="164" fill="#ffffff" font-family="Georgia, Times New Roman, serif" font-size="42" font-weight="700">Shengbe Koker</text>
+  <text x="285" y="206" fill="#e2e8f0" font-family="Inter, system-ui, sans-serif" font-size="20">Idaho Housing, Student Rent &amp; Real-World Decisions</text>
+  <rect x="285" y="232" width="210" height="36" rx="18" fill="#2563eb"/>
+  <text x="312" y="255" fill="#ffffff" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600">44-County Interactive Lab</text>
+</svg>

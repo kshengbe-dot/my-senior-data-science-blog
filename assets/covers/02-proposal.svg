@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#111827"/><stop offset="100%" stop-color="#065f46"/></linearGradient>
+  </defs>
+  <rect width="900" height="420" rx="18" fill="url(#g)"/>
+  <rect x="28" y="28" width="844" height="364" rx="12" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+<rect x="560" y="210" width="80" height="130" rx="8" fill="rgba(52,211,153,0.28)"/><rect x="660" y="170" width="80" height="170" rx="8" fill="rgba(52,211,153,0.45)"/><rect x="760" y="130" width="80" height="210" rx="8" fill="rgba(52,211,153,0.68)"/>
+  <text x="54" y="82" fill="#93c5fd" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700" letter-spacing="2.2">CHAPTER 02 · FEBRUARY 2026 · RESEARCH BLUEPRINT</text>
+  <text x="54" y="138" fill="#ffffff" font-family="Georgia, Times New Roman, serif" font-size="34" font-weight="700">Project Proposal & Study Architecture</text>
+  <text x="54" y="180" fill="#e2e8f0" font-family="Georgia, Times New Roman, serif" font-size="26" font-weight="400">Designing a 44-County Spatial & Economic Pipeline</text>
+</svg>

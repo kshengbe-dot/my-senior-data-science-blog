@@ -1,0 +1,17 @@
+{
+  "hash": "231ee03ce0800513aa5bdce9e5c45ec2",
+  "result": {
+    "engine": "knitr",
+    "markdown": "---\ntitle: \"Entry 01 · Semester Kickoff & Research Portfolio\"\nsubtitle: \"Why I am investigating housing affordability, student rent contracts, and cross-county spillovers across all 44 Idaho counties.\"\nauthor: \"Shengbe Koker\"\ndate: \"2026-09-22\"\nimage: \"../../assets/covers/01-welcome.png\"\ncategories: [Foundations]\n---\n\n\n\n<div class=\"entry-breadcrumb\"><span><a href=\"../../index.html\">&larr; All Journal Entries</a> &nbsp;/&nbsp; <strong>Foundations</strong></span><span>2026-09-22</span></div>\n\n::: {.story-pullquote}\n“Living and studying in Rexburg, Idaho, I noticed a striking puzzle: countywide Census tables label Madison County an affordable rural market, yet students signing per-bed leases experience urban-level housing pressure.”\n:::\n\n## Why This Research Matters\n\nFall semester kicked off in September 2026, and on **September 22, 2026** I launched this research journal to document my senior data science capstone from day one. Over the past several years, Idaho has been one of the fastest-growing states in the United States. Rapid population inflows into the Treasure Valley (**Ada** and **Canyon** counties), resort demand in **Blaine** and **Teton** counties, and steady university enrollment in **Rexburg**, **Moscow**, **Pocatello**, and **Boise** have reshaped local rental markets.\n\nStandard housing analyses treat every county as an isolated island and rely solely on median household rent. That misses two crucial realities:\n\n1. **Spatial Spillovers Across County Lines:** When housing prices surge in Boise or Idaho Falls, commuters and remote workers move into neighboring counties, pulling adjacent rents upward.\n2. **The University Per-Bed Distortion:** College towns operate a dual rental market where apartments are leased *by the individual bed* rather than by the whole unit—disproportionately affecting domestic and international students who walk to campus.\n\n## Research Roadmap & Architecture\n\n| Build Phase | Core Deliverable | Analytical Method |\n| :--- | :--- | :--- |\n| **1. Data Ingestion** | 44-county panel from U.S. Census ACS 5-Year API | `tidycensus`, `sf`, `tigris` |\n| **2. Exploratory Diagnostics** | Skewness transforms & regional rent distributions | `tidyverse`, `ggplot2`, log-linear scaling |\n| **3. Spatial Econometrics** | Neighbor weight matrices & spillover nesting | Queen contiguity $W$, Moran’s $I$, `spatialreg` (SDM, SAR, SEM) |\n| **4. Interactive Policy App** | Live 44-County Rent & Buy Scanner | R Shiny / Leaflet spatial dashboard |\n\n## Baseline Overview of Idaho’s Major Housing Submarkets\n\n\n\n::: {.cell}\n::: {.cell-output-display}\n![](index_files/figure-html/unnamed-chunk-1-1.png){width=672}\n:::\n:::\n\n\n\n<div class=\"entry-nav-footer\">\n  <a href=\"../../index.html\" class=\"btn-journal-secondary\">&larr; Journal Home</a>\n  <a href=\"../../index.html\" class=\"btn-journal-secondary\">Journal Index</a>\n  <a href=\"../project-proposal/index.html\" class=\"btn-journal-primary\">Entry 2: Project Proposal (Oct 4) &rarr;</a>\n</div>\n",
+    "supporting": [
+      "index_files"
+    ],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

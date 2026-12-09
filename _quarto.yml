@@ -1,19 +1,29 @@
 project:
   type: website
+  output-dir: _site
 
 website:
-  title: "my-senior-data-science-blog"
+  title: "Shengbe Koker · Research Journal"
   navbar:
+    logo: "assets/author-portrait.jpg"
+    pinned: true
+    left:
+      - text: "Journal"
+        href: index.qmd
+      - text: "About"
+        href: about.qmd
+      - text: "44-County Scanner"
+        href: http://127.0.0.1:5823/
     right:
-      - about.qmd
       - icon: github
-        href: https://github.com/
-      - icon: twitter
-        href: https://twitter.com
+        href: https://github.com/kshengbe-dot/my-senior-data-science-blog
+
 format:
   html:
-    theme: cosmo
+    theme:
+      light: cosmo
+      dark: darkly
     css: styles.css
-
-editor: visual
-
+    include-in-header: theme-and-filter.html
+    toc: true
+    smooth-scroll: true

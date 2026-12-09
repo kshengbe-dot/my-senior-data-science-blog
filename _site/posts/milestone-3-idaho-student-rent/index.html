@@ -7,9 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Shengbe Koker">
-<meta name="dcterms.date" content="2026-12-08">
+<meta name="dcterms.date" content="2026-12-05">
 
-<title>Milestone 3: Modeling Off-Campus Student &amp; International Housing Rent Across Idaho’s 44 Counties – my-senior-data-science-blog</title>
+<title>Dispatch 07 · The Per-Bed Illusion in Idaho’s College Towns – Shengbe Koker · Research Journal</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -22,45 +22,10 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
-/* CSS for syntax highlighting */
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
 </style>
 
 
 <script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
 <script src="../../site_libs/clipboard/clipboard.min.js"></script>
 <script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
 <script src="../../site_libs/quarto-search/fuse.min.js"></script>
@@ -71,10 +36,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../../site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark.css" rel="prefetch" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark.min.css" rel="prefetch" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -102,36 +69,171 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script>
-
-  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
-
-<script type="text/javascript">
-const typesetMath = (el) => {
-  if (window.MathJax) {
-    // MathJax Typeset
-    window.MathJax.typeset([el]);
-  } else if (window.katex) {
-    // KaTeX Render
-    var mathElements = el.getElementsByClassName("math");
-    var macros = [];
-    for (var i = 0; i < mathElements.length; i++) {
-      var texText = mathElements[i].firstChild;
-      if (mathElements[i].tagName == "SPAN") {
-        window.katex.render(texText.data, mathElements[i], {
-          displayMode: mathElements[i].classList.contains('display'),
-          throwOnError: false,
-          macros: macros,
-          fleqn: false
-        });
-      }
-    }
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // 1. Track exact page & filter state so "Back to Where You Were" returns the reader to their exact previous view
+  const currentUrl = window.location.href;
+  const isListingPage = !!document.querySelector(".quarto-grid-item, .list .quarto-post");
+  if (isListingPage) {
+    sessionStorage.setItem("journal_last_index_url", currentUrl);
+    sessionStorage.setItem("journal_last_index_label", "Back to Journal Feed");
   }
-}
-window.Quarto = {
-  typesetMath
-};
+
+  // Wire up any smart back button on article pages
+  document.querySelectorAll("[data-smart-back]").forEach(btn => {
+    btn.addEventListener("click", function (e) {
+      const savedIndex = sessionStorage.getItem("journal_last_index_url");
+      const ref = document.referrer;
+      if (ref && ref.indexOf(window.location.host) !== -1 && ref !== window.location.href) {
+        e.preventDefault();
+        window.location.href = ref;
+      } else if (savedIndex) {
+        e.preventDefault();
+        window.location.href = savedIndex;
+      }
+    });
+  });
+
+  // 2. Staggered scroll-reveal animation
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+      }
+    });
+  }, { threshold: 0.06 });
+
+  document.querySelectorAll(".quarto-grid-item, .kpi-card, .story-pullquote, .journal-header-card, .status-strip, .milestone-callout, .work-links-box, .cell-output-display").forEach((el, i) => {
+    el.classList.add("reveal-on-scroll");
+    el.style.transitionDelay = Math.min(i * 40, 260) + "ms";
+    observer.observe(el);
+  });
+
+  // 3. Smooth animated KPI counters
+  document.querySelectorAll("[data-count-to]").forEach(el => {
+    const target = parseFloat(el.getAttribute("data-count-to"));
+    const prefix = el.getAttribute("data-prefix") || "";
+    const suffix = el.getAttribute("data-suffix") || "";
+    const decimals = (el.getAttribute("data-decimals") || "0") * 1;
+    const duration = 950;
+    const start = performance.now();
+    function step(now) {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const val = (target * eased).toFixed(decimals);
+      el.textContent = prefix + val + suffix;
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+
+  // 4. Instant category filtering (both sidebar and top filter pills)
+  function applyCategoryFilter(catName) {
+    const items = document.querySelectorAll(".quarto-grid-item, .list .quarto-post");
+    const catLinks = document.querySelectorAll(".quarto-listing-category .category, .category-pill-btn");
+    const normalized = (catName || "").trim().toLowerCase();
+
+    catLinks.forEach(el => {
+      const elCat = (el.getAttribute("data-filter-cat") || el.getAttribute("data-category") || el.textContent || "").replace(/\(\d+\)/g, "").trim().toLowerCase();
+      if ((normalized === "" || normalized === "all") && (elCat === "all" || elCat === "")) {
+        el.classList.add("active");
+      } else if (elCat === normalized) {
+        el.classList.add("active");
+      } else {
+        el.classList.remove("active");
+      }
+    });
+
+    if (!items.length) return;
+    items.forEach(card => {
+      const col = card.closest(".g-col-1, .g-col-12, [class*=g-col-]") || card;
+      if (!normalized || normalized === "all") {
+        col.style.display = "";
+        return;
+      }
+      const cardCats = Array.from(card.querySelectorAll(".listing-category")).map(c => c.textContent.trim().toLowerCase());
+      const dataCats = (card.getAttribute("data-categories") || "").toLowerCase();
+      const match = cardCats.includes(normalized) || dataCats.includes(normalized);
+      col.style.display = match ? "" : "none";
+    });
+    sessionStorage.setItem("journal_last_index_url", window.location.href);
+  }
+
+  document.querySelectorAll(".quarto-listing-category .category").forEach(el => {
+    el.style.cursor = "pointer";
+    el.addEventListener("click", function (e) {
+      e.preventDefault();
+      const raw = this.textContent.replace(/\(\d+\)/g, "").trim();
+      if (raw.toLowerCase() === "all") {
+        history.replaceState(null, "", window.location.pathname);
+        applyCategoryFilter("all");
+      } else {
+        history.replaceState(null, "", "#category=" + encodeURIComponent(raw));
+        applyCategoryFilter(raw);
+      }
+    });
+  });
+
+  document.querySelectorAll(".category-pill-btn").forEach(btn => {
+    btn.addEventListener("click", function () {
+      const target = this.getAttribute("data-filter-cat") || "all";
+      if (target === "all") {
+        history.replaceState(null, "", window.location.pathname);
+      } else {
+        history.replaceState(null, "", "#category=" + encodeURIComponent(target));
+      }
+      applyCategoryFilter(target);
+    });
+  });
+
+  if (window.location.hash && window.location.hash.startsWith("#category=")) {
+    const initialCat = decodeURIComponent(window.location.hash.replace("#category=", ""));
+    setTimeout(() => applyCategoryFilter(initialCat), 80);
+  }
+});
 </script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const here = window.location.href.split("#")[0] + window.location.hash;
+  const savedUrl = sessionStorage.getItem("journal_origin_url");
+  if (savedUrl && savedUrl === here) {
+    sessionStorage.removeItem("journal_origin_url");
+    sessionStorage.removeItem("journal_origin_label");
+  }
+  const isHub = !!document.querySelector(".quarto-grid-item, .list .quarto-post") || window.location.pathname.includes("capstone-milestones");
+  if (isHub) {
+    document.querySelectorAll("a[href]").forEach(a => {
+      a.addEventListener("click", function () {
+        const href = this.getAttribute("href") || "";
+        if (href.startsWith("#") || href.startsWith("http")) return;
+        const label = window.location.pathname.includes("capstone-milestones") ? "Return to Milestone Command Log" : "Return to Journal Feed";
+        sessionStorage.setItem("journal_origin_url", window.location.href);
+        sessionStorage.setItem("journal_origin_label", label);
+      });
+    });
+  }
+  const activeUrl = sessionStorage.getItem("journal_origin_url");
+  const activeLabel = sessionStorage.getItem("journal_origin_label") || "Return to Journal Feed";
+  document.querySelectorAll("[data-smart-back]").forEach(btn => {
+    if (!activeUrl || activeUrl === here) {
+      btn.style.display = "none";
+    } else {
+      btn.style.display = "inline-flex";
+      btn.textContent = "← " + activeLabel;
+      btn.setAttribute("href", activeUrl);
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        sessionStorage.removeItem("journal_origin_url");
+        sessionStorage.removeItem("journal_origin_label");
+        window.location.href = activeUrl;
+      });
+    }
+  });
+});
+</script>
+
 
 <link rel="stylesheet" href="../../styles.css">
 </head>
@@ -143,8 +245,11 @@ window.Quarto = {
     <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
+    <a href="../../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../../assets/author-portrait.jpg" alt="" class="navbar-logo">
+    </a>
     <a class="navbar-brand" href="../../index.html">
-    <span class="navbar-title">my-senior-data-science-blog</span>
+    <span class="navbar-title">Shengbe Koker · Research Journal</span>
     </a>
   </div>
             <div id="quarto-search" class="" title="Search"></div>
@@ -152,24 +257,30 @@ window.Quarto = {
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Journal</span></a>
+  </li>  
   <li class="nav-item">
     <a class="nav-link" href="../../about.html"> 
-<span class="menu-text">About Shengbe Koker</span></a>
+<span class="menu-text">About</span></a>
   </li>  
-  <li class="nav-item compact">
-    <a class="nav-link" href="https://github.com/"> <i class="bi bi-github" role="img">
-</i> 
-<span class="menu-text"></span></a>
+  <li class="nav-item">
+    <a class="nav-link" href="http://127.0.0.1:5823/"> 
+<span class="menu-text">44-County Scanner</span></a>
   </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item compact">
-    <a class="nav-link" href="https://twitter.com"> <i class="bi bi-twitter" role="img">
+    <a class="nav-link" href="https://github.com/kshengbe-dot/my-senior-data-science-blog"> <i class="bi bi-github" role="img">
 </i> 
 <span class="menu-text"></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
 </div>
       </div> <!-- /container-fluid -->
     </nav>
@@ -178,14 +289,10 @@ window.Quarto = {
 <header id="title-block-header" class="quarto-title-block default page-columns page-full">
   <div class="quarto-title-banner page-columns page-full">
     <div class="quarto-title column-body">
-      <h1 class="title">Milestone 3: Modeling Off-Campus Student &amp; International Housing Rent Across Idaho’s 44 Counties</h1>
-            <p class="subtitle lead">Spatial Cross-Validation, Hyperparameter Tuning, and Econometric Spillovers for Rexburg, Moscow, Boise, and Beyond</p>
+      <h1 class="title">Dispatch 07 · The Per-Bed Illusion in Idaho’s College Towns</h1>
+            <p class="subtitle lead">Milestone 4 Field Investigation: Comparing off-campus per-bed student contracts against countywide Census medians.</p>
                                 <div class="quarto-categories">
-                <div class="quarto-category">Spatial Econometrics</div>
-                <div class="quarto-category">Tidymodels</div>
-                <div class="quarto-category">Housing Affordability</div>
-                <div class="quarto-category">Idaho</div>
-                <div class="quarto-category">R</div>
+                <div class="quarto-category">Housing &amp; Student Rent</div>
               </div>
                   </div>
   </div>
@@ -203,7 +310,7 @@ window.Quarto = {
       <div>
       <div class="quarto-title-meta-heading">Published</div>
       <div class="quarto-title-meta-contents">
-        <p class="date">December 8, 2026</p>
+        <p class="date">December 5, 2026</p>
       </div>
     </div>
     
@@ -219,14 +326,8 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#executive-summary-motivation" id="toc-executive-summary-motivation" class="nav-link active" data-scroll-target="#executive-summary-motivation">Executive Summary &amp; Motivation</a></li>
-  <li><a href="#idaho-student-international-housing-data-architecture" id="toc-idaho-student-international-housing-data-architecture" class="nav-link" data-scroll-target="#idaho-student-international-housing-data-architecture">1. Idaho Student &amp; International Housing Data Architecture</a>
-  <ul class="collapse">
-  <li><a href="#idaho-university-college-hub-benchmarks" id="toc-idaho-university-college-hub-benchmarks" class="nav-link" data-scroll-target="#idaho-university-college-hub-benchmarks">Idaho University &amp; College Hub Benchmarks</a></li>
-  </ul></li>
-  <li><a href="#leakage-free-spatial-block-cross-validation-workflowsets-tuning" id="toc-leakage-free-spatial-block-cross-validation-workflowsets-tuning" class="nav-link" data-scroll-target="#leakage-free-spatial-block-cross-validation-workflowsets-tuning">2. Leakage-Free Spatial Block Cross-Validation &amp; <code>workflowsets</code> Tuning</a></li>
-  <li><a href="#structural-spatial-econometrics-sar-sdm-sem-spillover-impacts" id="toc-structural-spatial-econometrics-sar-sdm-sem-spillover-impacts" class="nav-link" data-scroll-target="#structural-spatial-econometrics-sar-sdm-sem-spillover-impacts">3. Structural Spatial Econometrics: SAR, SDM, SEM &amp; Spillover Impacts</a></li>
-  <li><a href="#interactive-idaho-student-housing-explorer-app.r" id="toc-interactive-idaho-student-housing-explorer-app.r" class="nav-link" data-scroll-target="#interactive-idaho-student-housing-explorer-app.r">4. Interactive Idaho Student Housing Explorer (<code>app.R</code>)</a></li>
+  <li><a href="#why-census-tables-understate-campus-housing-pressure" id="toc-why-census-tables-understate-campus-housing-pressure" class="nav-link active" data-scroll-target="#why-census-tables-understate-campus-housing-pressure">Why Census Tables Understate Campus Housing Pressure</a></li>
+  <li><a href="#the-international-student-walk-zone-constraint" id="toc-the-international-student-walk-zone-constraint" class="nav-link" data-scroll-target="#the-international-student-walk-zone-constraint">The International Student Walk-Zone Constraint</a></li>
   </ul>
 </nav>
     </div>
@@ -237,136 +338,96 @@ window.Quarto = {
 
 
 
-<section id="executive-summary-motivation" class="level2">
-<h2 class="anchored" data-anchor-id="executive-summary-motivation">Executive Summary &amp; Motivation</h2>
-<p>For college students—and especially <strong>international students (<code>F-1</code> and <code>J-1</code> visa holders)</strong> arriving in Idaho without a local credit history or co-signer—choosing a university campus is inseparable from choosing a local rental market. Across Idaho’s <strong>44 counties</strong>, off-campus housing costs vary dramatically between university hubs such as <strong>Madison County (BYU–Idaho in Rexburg)</strong>, <strong>Latah County (University of Idaho in Moscow)</strong>, <strong>Ada County (Boise State University in Boise)</strong>, <strong>Canyon County (College of Idaho / CWI in Nampa–Caldwell)</strong>, <strong>Bannock County (Idaho State University in Pocatello)</strong>, <strong>Twin Falls County (College of Southern Idaho)</strong>, and <strong>Kootenai County (North Idaho College in Coeur d’Alene)</strong>.</p>
-<p>In <strong>Milestone 2</strong>, we established using <strong>Global Moran’s <span class="math inline">\(I\)</span></strong> and <strong>Local Indicators of Spatial Association (LISA)</strong> that Idaho county median gross rent is strongly spatially autocorrelated rather than randomly distributed across the state. In <strong>Milestone 3</strong>, we move from exploratory spatial diagnostics to predictive and structural modeling:</p>
-<ol type="1">
-<li><strong>Leakage-Free Spatial Cross-Validation (<code>rsample::manual_rset</code>):</strong> Because neighboring Idaho counties share regional housing markets, standard random <span class="math inline">\(k\)</span>-fold cross-validation leaks spatial information across adjacent borders. We partition Idaho’s 44 counties into contiguous geographic blocks via <span class="math inline">\(k\)</span>-means clustering on county centroids.</li>
-<li><strong>Feature Engineering &amp; Hyperparameter Tuning (<code>recipes</code>, <code>workflowsets</code>, <code>tune_grid</code>):</strong> We augment baseline ACS structural covariates (<code>log_median_income</code>, <code>log_home_value</code>, <code>pct_bachelors</code>) with <strong>student- and international-market indicators</strong>—college enrollment share (<code>B14001_008</code> + <code>B14001_009</code>), foreign-born population share (<code>B05002_013</code>), renter-occupied unit share (<code>B25003_003</code>), value-to-income ratio, education-income interaction, and Queen-contiguity spatial covariate lags (<span class="math inline">\(WX\)</span>)—and tune Random Forest hyperparameters (<code>mtry</code>, <code>min_n</code>) across spatial blocks.</li>
-<li><strong>Spatial Econometric Benchmarks (<code>spatialreg</code>):</strong> We compare our tuned <code>tidymodels</code> workflows against <strong>Spatial Lag (SAR)</strong>, <strong>Spatial Durbin (SDM)</strong>, and <strong>Spatial Error (SEM)</strong> maximum-likelihood models, testing nested specifications via <strong>Likelihood-Ratio (<code>LR.Sarlm</code>)</strong> tests and decomposing direct vs.&nbsp;indirect neighbor spillovers (<code>spatialreg::impacts</code>).</li>
-</ol>
-<hr>
-</section>
-<section id="idaho-student-international-housing-data-architecture" class="level2">
-<h2 class="anchored" data-anchor-id="idaho-student-international-housing-data-architecture">1. Idaho Student &amp; International Housing Data Architecture</h2>
-<p>We pull 2020–2024 5-year American Community Survey (ACS) estimates and TIGER/Line county boundaries for all <strong>44 counties in Idaho (FIPS <code>16</code>)</strong> using <code>tidycensus::get_acs()</code>:</p>
+<div class="article-dateline-bar">
+<p><a href="../../index.html" class="smart-back-link" data-smart-back="true">← Back to Where You Were</a> <span><strong>REXBURG, Idaho</strong> · Filed 2026-12-05 · Track: <strong>Housing &amp; Student Rent</strong></span></p>
+</div>
+<div class="milestone-callout">
+<span class="milestone-badge">Milestone 4 Field Audit · Dual-Market Student Housing</span>
+<div style="font-family:Georgia,serif; font-weight:700; font-size:1.08rem; margin-bottom:0.25rem;">
+Benchmarking Per-Bed Student Leases Across Rexburg, Moscow, Pocatello &amp; Boise
+</div>
+<div style="font-size:0.94rem; color:var(--text-muted);">
+Filed December 5, 2026 — integrates off-campus per-bed pricing and international student (F-1/J-1) walk-zone constraints into our 44-county scanner. &nbsp;<a href="../capstone-milestones/index.html" style="color:var(--accent-primary); font-weight:700;">View Full Milestone Command Log →</a>
+</div>
+</div>
+<p><strong>REXBURG, Idaho —</strong> In most American housing markets, a lease covers an entire apartment or house. In Idaho’s major university hubs—<strong>Rexburg (BYU–Idaho)</strong>, <strong>Moscow (University of Idaho)</strong>, <strong>Pocatello (Idaho State University)</strong>, and <strong>Boise (Boise State University)</strong>—off-campus housing operates under a fundamentally different pricing unit: <strong>the individual bed</strong>.</p>
+<section id="why-census-tables-understate-campus-housing-pressure" class="level3">
+<h3 class="anchored" data-anchor-id="why-census-tables-understate-campus-housing-pressure">Why Census Tables Understate Campus Housing Pressure</h3>
+<p>As part of <strong>Milestone 4</strong> (filed <strong>December 5, 2026</strong>), I compiled per-bed student contract benchmarks across all four university hubs and compared them directly against countywide ACS median gross rents:</p>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
+<col style="width: 16%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
 </colgroup>
 <thead>
 <tr class="header">
-<th style="text-align: left;">ACS Table / Code</th>
-<th style="text-align: left;">Variable Name</th>
-<th style="text-align: left;">Role in Idaho Student Rent Pipeline</th>
+<th style="text-align: left;">University Hub (County)</th>
+<th style="text-align: center;">Typical Student Bed Contract</th>
+<th style="text-align: center;">Implied 4-Bed Unit Revenue</th>
+<th style="text-align: center;">Countywide ACS Median Rent</th>
+<th style="text-align: center;">Effective Unit Premium</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;"><code>B25064_001</code></td>
-<td style="text-align: left;"><code>median_rent</code> / <code>log_median_rent</code></td>
-<td style="text-align: left;">Primary modeling target (monthly gross rent, <code>$</code>)</td>
+<td style="text-align: left;"><strong>Rexburg</strong> (Madison County)</td>
+<td style="text-align: center;">$465 / mo</td>
+<td style="text-align: center;">$1,860 / mo</td>
+<td style="text-align: center;">$860 / mo</td>
+<td style="text-align: center;"><strong>+116%</strong></td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"><code>B19013_001</code></td>
-<td style="text-align: left;"><code>median_income</code> / <code>log_median_income</code></td>
-<td style="text-align: left;">Baseline local purchasing power &amp; annualized rent-burden denominator</td>
+<td style="text-align: left;"><strong>Pocatello</strong> (Bannock County)</td>
+<td style="text-align: center;">$535 / mo</td>
+<td style="text-align: center;">$2,140 / mo</td>
+<td style="text-align: center;">$910 / mo</td>
+<td style="text-align: center;"><strong>+135%</strong></td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;"><code>B25077_001</code></td>
-<td style="text-align: left;"><code>median_home_value</code> / <code>log_home_value</code></td>
-<td style="text-align: left;">Property valuation anchor &amp; price-to-income ratio numerator</td>
+<td style="text-align: left;"><strong>Moscow</strong> (Latah County)</td>
+<td style="text-align: center;">$765 / mo</td>
+<td style="text-align: center;">$3,060 / mo</td>
+<td style="text-align: center;">$1,090 / mo</td>
+<td style="text-align: center;"><strong>+181%</strong></td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"><code>B15003_022</code></td>
-<td style="text-align: left;"><code>pct_bachelors</code></td>
-<td style="text-align: left;">Adult educational attainment (<code>25+</code> with Bachelor’s degree)</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>B14001_008</code>, <code>B14001_009</code></td>
-<td style="text-align: left;"><code>college_enrolled_pct</code></td>
-<td style="text-align: left;">Undergraduate + graduate enrollment share of total county population</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><code>B05002_013</code>, <code>B05001_006</code></td>
-<td style="text-align: left;"><code>foreign_born_pct</code>, <code>non_citizen_pct</code></td>
-<td style="text-align: left;">International resident and non-citizen (<code>F-1</code>/<code>J-1</code>/visa) concentration</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>B25003_003</code> / <code>B25003_001</code></td>
-<td style="text-align: left;"><code>renter_share_pct</code></td>
-<td style="text-align: left;">Share of occupied housing units that are renter-occupied</td>
+<td style="text-align: left;"><strong>Boise</strong> (Ada County)</td>
+<td style="text-align: center;">$925 / mo</td>
+<td style="text-align: center;">$3,700 / mo</td>
+<td style="text-align: center;">$1,480 / mo</td>
+<td style="text-align: center;"><strong>+150%</strong></td>
 </tr>
 </tbody>
 </table>
-<section id="idaho-university-college-hub-benchmarks" class="level3">
-<h3 class="anchored" data-anchor-id="idaho-university-college-hub-benchmarks">Idaho University &amp; College Hub Benchmarks</h3>
-<p>To keep our modeling grounded in real student budgeting decisions, we track seven primary higher-education counties across Idaho:</p>
-<ul>
-<li><strong>Madison County (<code>16065</code>) — BYU–Idaho (Rexburg):</strong> Highest student concentration in the state, where semester-based student housing contracts and high renter turnover shape local rent dynamics.</li>
-<li><strong>Latah County (<code>16057</code>) — University of Idaho (Moscow):</strong> High graduate and international research student presence on the Palouse, bordering Whitman County, WA.</li>
-<li><strong>Ada County (<code>16001</code>) &amp; Canyon County (<code>16027</code>) — Boise State University, College of Idaho &amp; CWI:</strong> Treasure Valley metro core experiencing strong regional spillover pressure across contiguous counties.</li>
-<li><strong>Bannock County (<code>16005</code>) — Idaho State University (Pocatello):</strong> Southeast Idaho regional university hub with distinct affordability and renter-share characteristics.</li>
-<li><strong>Twin Falls County (<code>16083</code>) &amp; Kootenai County (<code>16055</code>) — College of Southern Idaho &amp; North Idaho College:</strong> Magic Valley and Northern Idaho gateway markets.</li>
+</section>
+<section id="the-international-student-walk-zone-constraint" class="level3">
+<h3 class="anchored" data-anchor-id="the-international-student-walk-zone-constraint">The International Student Walk-Zone Constraint</h3>
+<p>For <strong>international students (F-1 and J-1 visa holders)</strong> arriving in Rexburg or Moscow without U.S. credit histories or personal vehicles, searching five miles outside town for lower family rents is not an option. Demand concentrates inside a tight <strong>10-to-15 minute walking perimeter</strong> around campus, creating steep micro-location premiums that countywide averages completely smooth over.</p>
+<div class="work-links-box">
+<h4 class="anchored">
+Relevant Work, Code &amp; Connected Dispatches
+</h4>
+<ul class="work-links-list">
+<li>
+→ <a href="../capstone-milestones/index.html">Previous Dispatch: Milestone Command Log (Dec 1)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">See how Milestone 4 builds on Milestones 1–3</span>
+</li>
+<li>
+→ <a href="../idaho-housing-deep-dive/index.html">Next Dispatch: Dec 9 Special Investigation Report</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Full visual synthesis combining student per-bed gaps and corridor spillovers</span>
+</li>
+<li>
+→ <a href="http://127.0.0.1:5823/" target="_blank" rel="noopener">Open 44-County Rent &amp; Buy Scanner</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Compare university counties against all 44 Idaho counties live</span>
+</li>
+<li>
+→ <a href="https://github.com/kshengbe-dot/my-senior-data-science-blog" target="_blank" rel="noopener">GitHub Repository</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Review student rent benchmark data tables</span>
+</li>
 </ul>
-<hr>
-</section>
-</section>
-<section id="leakage-free-spatial-block-cross-validation-workflowsets-tuning" class="level2">
-<h2 class="anchored" data-anchor-id="leakage-free-spatial-block-cross-validation-workflowsets-tuning">2. Leakage-Free Spatial Block Cross-Validation &amp; <code>workflowsets</code> Tuning</h2>
-<p>When county rents exhibit positive spatial autocorrelation (<span class="math inline">\(I &gt; 0\)</span>), randomly assigning counties to training and validation folds places adjacent counties on opposite sides of the split, artificially inflating out-of-sample <span class="math inline">\(R^2\)</span> and understating RMSE.</p>
-<p>Instead, we construct <span class="math inline">\(k\)</span> geographically contiguous blocks across Idaho’s 44 counties (<code>assign_spatial_blocks()</code>) and pass them into <code>rsample::manual_rset()</code>. Every preprocessing step—median imputation, zero-variance filtering, and z-score standardization—is estimated strictly inside each training fold.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>rec_base <span class="ot">&lt;-</span> recipes<span class="sc">::</span><span class="fu">recipe</span>(</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  log_median_rent <span class="sc">~</span> log_median_income <span class="sc">+</span> log_home_value <span class="sc">+</span> pct_bachelors,</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> model_df</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>) <span class="sc">%&gt;%</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  recipes<span class="sc">::</span><span class="fu">step_impute_median</span>(recipes<span class="sc">::</span><span class="fu">all_numeric_predictors</span>()) <span class="sc">%&gt;%</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  recipes<span class="sc">::</span><span class="fu">step_zv</span>(recipes<span class="sc">::</span><span class="fu">all_predictors</span>()) <span class="sc">%&gt;%</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  recipes<span class="sc">::</span><span class="fu">step_normalize</span>(recipes<span class="sc">::</span><span class="fu">all_numeric_predictors</span>())</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>rec_eng <span class="ot">&lt;-</span> recipes<span class="sc">::</span><span class="fu">recipe</span>(</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>  log_median_rent <span class="sc">~</span> log_median_income <span class="sc">+</span> log_home_value <span class="sc">+</span> pct_bachelors <span class="sc">+</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    log_pop <span class="sc">+</span> value_to_income_ratio <span class="sc">+</span> edu_income_interact <span class="sc">+</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    college_enrolled_pct <span class="sc">+</span> foreign_born_pct <span class="sc">+</span> renter_share_pct <span class="sc">+</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    wx_log_income <span class="sc">+</span> wx_log_home_value <span class="sc">+</span> wx_pct_bachelors,</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> model_df</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>) <span class="sc">%&gt;%</span></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>  recipes<span class="sc">::</span><span class="fu">step_impute_median</span>(recipes<span class="sc">::</span><span class="fu">all_numeric_predictors</span>()) <span class="sc">%&gt;%</span></span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  recipes<span class="sc">::</span><span class="fu">step_zv</span>(recipes<span class="sc">::</span><span class="fu">all_predictors</span>()) <span class="sc">%&gt;%</span></span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>  recipes<span class="sc">::</span><span class="fu">step_normalize</span>(recipes<span class="sc">::</span><span class="fu">all_numeric_predictors</span>())</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>Using <code>workflowsets::workflow_set()</code> and <code>tune::tune_grid()</code>, we evaluate both linear regression (<code>lm</code>) and tuned Random Forest (<code>ranger</code>) specifications across identical spatial blocks:</p>
-<ul>
-<li><strong><code>base_lm</code> &amp; <code>base_rf_tuned</code>:</strong> Baseline structural housing predictors only.</li>
-<li><strong><code>eng_idaho_student_lm</code> &amp; <code>eng_idaho_student_rf</code>:</strong> Adds student enrollment share, international/foreign-born share, renter share, value-to-income ratio, education-income interaction, and Queen-contiguity neighbor covariate lags (<span class="math inline">\(WX\)</span>).</li>
-</ul>
-<hr>
-</section>
-<section id="structural-spatial-econometrics-sar-sdm-sem-spillover-impacts" class="level2">
-<h2 class="anchored" data-anchor-id="structural-spatial-econometrics-sar-sdm-sem-spillover-impacts">3. Structural Spatial Econometrics: SAR, SDM, SEM &amp; Spillover Impacts</h2>
-<p>To test whether neighborhood rent spillovers operate through endogenous rent diffusion ($ ho W y<span class="math inline">\(), exogenous neighbor covariates (\)</span>W X heta<span class="math inline">\(), or spatially correlated unobserved shocks (\)</span>W u$), we estimate three maximum-likelihood models via <code>spatialreg</code>:</p>
-<ol type="1">
-<li><strong>Spatial Lag Model (SAR):</strong> <span class="math inline">\(y =
-ho W y + Xeta + arepsilon\)</span></li>
-<li><strong>Spatial Durbin Model (SDM):</strong> <span class="math inline">\(y =
-ho W y + Xeta + W X    heta + arepsilon\)</span></li>
-<li><strong>Spatial Error Model (SEM):</strong> <span class="math inline">\(y = Xeta + u, \quad u = \lambda W u + arepsilon\)</span></li>
-</ol>
-<p>We evaluate nested restrictions with <strong><code>spatialreg::LR.Sarlm()</code></strong> (testing SDM vs.&nbsp;SAR where $ heta = 0$, SDM vs.&nbsp;SEM common-factor restriction $ heta + hoeta = 0$, and SDM vs.&nbsp;OLS) and compute <strong>Direct, Indirect (Spillover), and Total Impacts</strong> via Monte Carlo simulation (<code>spatialreg::impacts(..., R = 499)</code>). For international and domestic students comparing nearby counties—such as Ada vs.&nbsp;Canyon County in the Treasure Valley or Madison vs.&nbsp;Bonneville/Fremont Counties in Eastern Idaho—the <strong>indirect impact</strong> quantifies how income and home-value growth in one county spills over into neighboring county rents.</p>
-<hr>
-</section>
-<section id="interactive-idaho-student-housing-explorer-app.r" class="level2">
-<h2 class="anchored" data-anchor-id="interactive-idaho-student-housing-explorer-app.r">4. Interactive Idaho Student Housing Explorer (<code>app.R</code>)</h2>
-<p>All Milestone 2 and Milestone 3 diagnostics are integrated into our interactive Shiny dashboard (<code>app.R</code>), locked specifically to <strong>Idaho’s 44 counties</strong>:</p>
-<ul>
-<li><strong>Idaho Student &amp; Intl Hubs Tab:</strong> Side-by-side comparison of monthly rent, annual housing cost, rent-to-income burden, college enrollment share, foreign-born share, non-citizen share, and renter share across Idaho’s 7 university counties.</li>
-<li><strong>County Choropleth &amp; LISA Map:</strong> Interactive Leaflet map with layers for LISA clusters, median rent, rent burden, college enrollment, foreign-born share, renter share, and model residuals, plus a filter to highlight Idaho university hubs.</li>
-<li><strong>Model Comparison &amp; Tuning Grid Tabs:</strong> Out-of-sample spatial block CV RMSE and <span class="math inline">\(R^2\)</span>, residual Moran’s <span class="math inline">\(I\)</span>, <code>workflowsets::rank_results()</code> hyperparameter leaderboard, Likelihood-Ratio nesting tests, and SDM/SAR spillover impacts.</li>
-</ul>
-<div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run the Idaho Student &amp; International Housing Rent Shiny App locally</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'shiny::runApp("app.R", port = 5823)'</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="entry-nav-footer">
+<p><a href="../capstone-milestones/index.html" class="btn-journal-secondary">← Dispatch 06: Build Log (Dec 1)</a> <a href="../../index.html" class="btn-journal-secondary" data-smart-back="true">Back to Where You Were</a> <a href="../idaho-housing-deep-dive/index.html" class="btn-journal-primary">Dispatch 08: Special Report (Dec 9) →</a></p>
+</div>
 
 
 </section>
@@ -392,6 +453,150 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
     }
   }
   toggleBodyColorPrimary();  
+  const disableStylesheet = (stylesheets) => {
+    for (let i=0; i < stylesheets.length; i++) {
+      const stylesheet = stylesheets[i];
+      stylesheet.rel = 'prefetch';
+    }
+  }
+  const enableStylesheet = (stylesheets) => {
+    for (let i=0; i < stylesheets.length; i++) {
+      const stylesheet = stylesheets[i];
+      stylesheet.rel = 'stylesheet';
+    }
+  }
+  const manageTransitions = (selector, allowTransitions) => {
+    const els = window.document.querySelectorAll(selector);
+    for (let i=0; i < els.length; i++) {
+      const el = els[i];
+      if (allowTransitions) {
+        el.classList.remove('notransition');
+      } else {
+        el.classList.add('notransition');
+      }
+    }
+  }
+  const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+    const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+    const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+    let newTheme = '';
+    if(darkModeDefault) {
+      newTheme = isAlternate ? baseTheme : alternateTheme;
+    } else {
+      newTheme = isAlternate ? alternateTheme : baseTheme;
+    }
+    const changeGiscusTheme = () => {
+      // From: https://github.com/giscus/giscus/issues/336
+      const sendMessage = (message) => {
+        const iframe = document.querySelector('iframe.giscus-frame');
+        if (!iframe) return;
+        iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+      }
+      sendMessage({
+        setConfig: {
+          theme: newTheme
+        }
+      });
+    }
+    const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+    if (isGiscussLoaded) {
+      changeGiscusTheme();
+    }
+  }
+  const toggleColorMode = (alternate) => {
+    // Switch the stylesheets
+    const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+    manageTransitions('#quarto-margin-sidebar .nav-link', false);
+    if (alternate) {
+      enableStylesheet(alternateStylesheets);
+      for (const sheetNode of alternateStylesheets) {
+        if (sheetNode.id === "quarto-bootstrap") {
+          toggleBodyColorMode(sheetNode);
+        }
+      }
+    } else {
+      disableStylesheet(alternateStylesheets);
+      toggleBodyColorPrimary();
+    }
+    manageTransitions('#quarto-margin-sidebar .nav-link', true);
+    // Switch the toggles
+    const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+    for (let i=0; i < toggles.length; i++) {
+      const toggle = toggles[i];
+      if (toggle) {
+        if (alternate) {
+          toggle.classList.add("alternate");     
+        } else {
+          toggle.classList.remove("alternate");
+        }
+      }
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455)
+    if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+      manageTransitions("body", false);
+      window.scrollTo(0, 1);
+      setTimeout(() => {
+        window.scrollTo(0, 0);
+        manageTransitions("body", true);
+      }, 40);  
+    }
+  }
+  const isFileUrl = () => { 
+    return window.location.protocol === 'file:';
+  }
+  const hasAlternateSentinel = () => {  
+    let styleSentinel = getColorSchemeSentinel();
+    if (styleSentinel !== null) {
+      return styleSentinel === "alternate";
+    } else {
+      return false;
+    }
+  }
+  const setStyleSentinel = (alternate) => {
+    const value = alternate ? "alternate" : "default";
+    if (!isFileUrl()) {
+      window.localStorage.setItem("quarto-color-scheme", value);
+    } else {
+      localAlternateSentinel = value;
+    }
+  }
+  const getColorSchemeSentinel = () => {
+    if (!isFileUrl()) {
+      const storageValue = window.localStorage.getItem("quarto-color-scheme");
+      return storageValue != null ? storageValue : localAlternateSentinel;
+    } else {
+      return localAlternateSentinel;
+    }
+  }
+  const darkModeDefault = false;
+  let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+  // Dark / light mode switch
+  window.quartoToggleColorScheme = () => {
+    // Read the current dark / light value 
+    let toAlternate = !hasAlternateSentinel();
+    toggleColorMode(toAlternate);
+    setStyleSentinel(toAlternate);
+    toggleGiscusIfUsed(toAlternate, darkModeDefault);
+  };
+  // Ensure there is a toggle, if there isn't float one in the top right
+  if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+    const a = window.document.createElement('a');
+    a.classList.add('top-right');
+    a.classList.add('quarto-color-scheme-toggle');
+    a.href = "";
+    a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+    const i = window.document.createElement("i");
+    i.classList.add('bi');
+    a.appendChild(i);
+    window.document.body.appendChild(a);
+  }
+  // Switch to dark mode if need be
+  if (hasAlternateSentinel()) {
+    toggleColorMode(true);
+  } else {
+    toggleColorMode(false);
+  }
   const icon = "";
   const anchorJS = new window.AnchorJS();
   anchorJS.options = {
@@ -797,4 +1002,5 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
 
 
 
+<script src="../../site_libs/quarto-html/zenscroll-min.js"></script>
 </body></html>

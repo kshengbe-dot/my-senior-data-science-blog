@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#0e7490"/></linearGradient>
+  </defs>
+  <rect width="900" height="420" rx="18" fill="url(#g)"/>
+  <rect x="28" y="28" width="844" height="364" rx="12" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+<g stroke="#22d3ee" stroke-width="2" fill="rgba(34,211,238,0.2)"><polygon points="640,210 700,190 730,240 675,270"/><polygon points="700,190 770,180 790,235 730,240"/><polygon points="675,270 730,240 765,295 700,315"/><polygon points="730,240 790,235 820,290 765,295"/></g>
+  <text x="54" y="82" fill="#93c5fd" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700" letter-spacing="2.2">CHAPTER 04 · MAY 2026 · CENSUS API & TIDYMODELS</text>
+  <text x="54" y="138" fill="#ffffff" font-family="Georgia, Times New Roman, serif" font-size="34" font-weight="700">Spatial Mapping & Valuation Models</text>
+  <text x="54" y="180" fill="#e2e8f0" font-family="Georgia, Times New Roman, serif" font-size="26" font-weight="400">Moran’s I Autocorrelation & Tuned Machine Learning Benchmarks</text>
+</svg>

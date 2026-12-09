@@ -7,10 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Shengbe Koker">
-<meta name="dcterms.date" content="2026-09-22">
-<meta name="description" content="A comprehensive overview of my senior capstone project evaluating rental price drivers, spatial dynamics, and predictive valuation models.">
+<meta name="dcterms.date" content="2026-10-04">
 
-<title>Senior Project Proposal: Housing Market &amp; Rental Price Analytics – my-senior-data-science-blog</title>
+<title>Dispatch 02 · Blueprint for a 44-County Spatial Housing Model – Shengbe Koker · Research Journal</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -27,7 +26,6 @@ ul.task-list li input[type="checkbox"] {
 
 
 <script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
 <script src="../../site_libs/clipboard/clipboard.min.js"></script>
 <script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
 <script src="../../site_libs/quarto-search/fuse.min.js"></script>
@@ -38,10 +36,12 @@ ul.task-list li input[type="checkbox"] {
 <script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../../site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark.css" rel="prefetch" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark.min.css" rel="prefetch" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -69,20 +69,216 @@ ul.task-list li input[type="checkbox"] {
     "search-label": "Search"
   }
 }</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // 1. Track exact page & filter state so "Back to Where You Were" returns the reader to their exact previous view
+  const currentUrl = window.location.href;
+  const isListingPage = !!document.querySelector(".quarto-grid-item, .list .quarto-post");
+  if (isListingPage) {
+    sessionStorage.setItem("journal_last_index_url", currentUrl);
+    sessionStorage.setItem("journal_last_index_label", "Back to Journal Feed");
+  }
 
+  // Wire up any smart back button on article pages
+  document.querySelectorAll("[data-smart-back]").forEach(btn => {
+    btn.addEventListener("click", function (e) {
+      const savedIndex = sessionStorage.getItem("journal_last_index_url");
+      const ref = document.referrer;
+      if (ref && ref.indexOf(window.location.host) !== -1 && ref !== window.location.href) {
+        e.preventDefault();
+        window.location.href = ref;
+      } else if (savedIndex) {
+        e.preventDefault();
+        window.location.href = savedIndex;
+      }
+    });
+  });
+
+  // 2. Staggered scroll-reveal animation
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+      }
+    });
+  }, { threshold: 0.06 });
+
+  document.querySelectorAll(".quarto-grid-item, .kpi-card, .story-pullquote, .journal-header-card, .status-strip, .milestone-callout, .work-links-box, .cell-output-display").forEach((el, i) => {
+    el.classList.add("reveal-on-scroll");
+    el.style.transitionDelay = Math.min(i * 40, 260) + "ms";
+    observer.observe(el);
+  });
+
+  // 3. Smooth animated KPI counters
+  document.querySelectorAll("[data-count-to]").forEach(el => {
+    const target = parseFloat(el.getAttribute("data-count-to"));
+    const prefix = el.getAttribute("data-prefix") || "";
+    const suffix = el.getAttribute("data-suffix") || "";
+    const decimals = (el.getAttribute("data-decimals") || "0") * 1;
+    const duration = 950;
+    const start = performance.now();
+    function step(now) {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const val = (target * eased).toFixed(decimals);
+      el.textContent = prefix + val + suffix;
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+
+  // 4. Instant category filtering (both sidebar and top filter pills)
+  function applyCategoryFilter(catName) {
+    const items = document.querySelectorAll(".quarto-grid-item, .list .quarto-post");
+    const catLinks = document.querySelectorAll(".quarto-listing-category .category, .category-pill-btn");
+    const normalized = (catName || "").trim().toLowerCase();
+
+    catLinks.forEach(el => {
+      const elCat = (el.getAttribute("data-filter-cat") || el.getAttribute("data-category") || el.textContent || "").replace(/\(\d+\)/g, "").trim().toLowerCase();
+      if ((normalized === "" || normalized === "all") && (elCat === "all" || elCat === "")) {
+        el.classList.add("active");
+      } else if (elCat === normalized) {
+        el.classList.add("active");
+      } else {
+        el.classList.remove("active");
+      }
+    });
+
+    if (!items.length) return;
+    items.forEach(card => {
+      const col = card.closest(".g-col-1, .g-col-12, [class*=g-col-]") || card;
+      if (!normalized || normalized === "all") {
+        col.style.display = "";
+        return;
+      }
+      const cardCats = Array.from(card.querySelectorAll(".listing-category")).map(c => c.textContent.trim().toLowerCase());
+      const dataCats = (card.getAttribute("data-categories") || "").toLowerCase();
+      const match = cardCats.includes(normalized) || dataCats.includes(normalized);
+      col.style.display = match ? "" : "none";
+    });
+    sessionStorage.setItem("journal_last_index_url", window.location.href);
+  }
+
+  document.querySelectorAll(".quarto-listing-category .category").forEach(el => {
+    el.style.cursor = "pointer";
+    el.addEventListener("click", function (e) {
+      e.preventDefault();
+      const raw = this.textContent.replace(/\(\d+\)/g, "").trim();
+      if (raw.toLowerCase() === "all") {
+        history.replaceState(null, "", window.location.pathname);
+        applyCategoryFilter("all");
+      } else {
+        history.replaceState(null, "", "#category=" + encodeURIComponent(raw));
+        applyCategoryFilter(raw);
+      }
+    });
+  });
+
+  document.querySelectorAll(".category-pill-btn").forEach(btn => {
+    btn.addEventListener("click", function () {
+      const target = this.getAttribute("data-filter-cat") || "all";
+      if (target === "all") {
+        history.replaceState(null, "", window.location.pathname);
+      } else {
+        history.replaceState(null, "", "#category=" + encodeURIComponent(target));
+      }
+      applyCategoryFilter(target);
+    });
+  });
+
+  if (window.location.hash && window.location.hash.startsWith("#category=")) {
+    const initialCat = decodeURIComponent(window.location.hash.replace("#category=", ""));
+    setTimeout(() => applyCategoryFilter(initialCat), 80);
+  }
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const here = window.location.href.split("#")[0] + window.location.hash;
+  const savedUrl = sessionStorage.getItem("journal_origin_url");
+  if (savedUrl && savedUrl === here) {
+    sessionStorage.removeItem("journal_origin_url");
+    sessionStorage.removeItem("journal_origin_label");
+  }
+  const isHub = !!document.querySelector(".quarto-grid-item, .list .quarto-post") || window.location.pathname.includes("capstone-milestones");
+  if (isHub) {
+    document.querySelectorAll("a[href]").forEach(a => {
+      a.addEventListener("click", function () {
+        const href = this.getAttribute("href") || "";
+        if (href.startsWith("#") || href.startsWith("http")) return;
+        const label = window.location.pathname.includes("capstone-milestones") ? "Return to Milestone Command Log" : "Return to Journal Feed";
+        sessionStorage.setItem("journal_origin_url", window.location.href);
+        sessionStorage.setItem("journal_origin_label", label);
+      });
+    });
+  }
+  const activeUrl = sessionStorage.getItem("journal_origin_url");
+  const activeLabel = sessionStorage.getItem("journal_origin_label") || "Return to Journal Feed";
+  document.querySelectorAll("[data-smart-back]").forEach(btn => {
+    if (!activeUrl || activeUrl === here) {
+      btn.style.display = "none";
+    } else {
+      btn.style.display = "inline-flex";
+      btn.textContent = "← " + activeLabel;
+      btn.setAttribute("href", activeUrl);
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        sessionStorage.removeItem("journal_origin_url");
+        sessionStorage.removeItem("journal_origin_label");
+        window.location.href = activeUrl;
+      });
+    }
+  });
+});
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 <link rel="stylesheet" href="../../styles.css">
 </head>
 
-<body class="nav-fixed fullcontent">
+<body class="nav-fixed">
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top quarto-banner">
     <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
+    <a href="../../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../../assets/author-portrait.jpg" alt="" class="navbar-logo">
+    </a>
     <a class="navbar-brand" href="../../index.html">
-    <span class="navbar-title">my-senior-data-science-blog</span>
+    <span class="navbar-title">Shengbe Koker · Research Journal</span>
     </a>
   </div>
             <div id="quarto-search" class="" title="Search"></div>
@@ -90,24 +286,30 @@ ul.task-list li input[type="checkbox"] {
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Journal</span></a>
+  </li>  
   <li class="nav-item">
     <a class="nav-link" href="../../about.html"> 
-<span class="menu-text">About Shengbe Koker</span></a>
+<span class="menu-text">About</span></a>
   </li>  
-  <li class="nav-item compact">
-    <a class="nav-link" href="https://github.com/"> <i class="bi bi-github" role="img">
-</i> 
-<span class="menu-text"></span></a>
+  <li class="nav-item">
+    <a class="nav-link" href="http://127.0.0.1:5823/"> 
+<span class="menu-text">44-County Scanner</span></a>
   </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item compact">
-    <a class="nav-link" href="https://twitter.com"> <i class="bi bi-twitter" role="img">
+    <a class="nav-link" href="https://github.com/kshengbe-dot/my-senior-data-science-blog"> <i class="bi bi-github" role="img">
 </i> 
 <span class="menu-text"></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
 </div>
       </div> <!-- /container-fluid -->
     </nav>
@@ -116,18 +318,10 @@ ul.task-list li input[type="checkbox"] {
 <header id="title-block-header" class="quarto-title-block default page-columns page-full">
   <div class="quarto-title-banner page-columns page-full">
     <div class="quarto-title column-body">
-      <h1 class="title">Senior Project Proposal: Housing Market &amp; Rental Price Analytics</h1>
-                  <div>
-        <div class="description">
-          A comprehensive overview of my senior capstone project evaluating rental price drivers, spatial dynamics, and predictive valuation models.
-        </div>
-      </div>
-                          <div class="quarto-categories">
-                <div class="quarto-category">Senior Project</div>
-                <div class="quarto-category">Proposal</div>
-                <div class="quarto-category">Real Estate Analytics</div>
-                <div class="quarto-category">Machine Learning</div>
-                <div class="quarto-category">R</div>
+      <h1 class="title">Dispatch 02 · Blueprint for a 44-County Spatial Housing Model</h1>
+            <p class="subtitle lead">Milestone 1 Architecture: Formalizing U.S. Census ingestion, Queen contiguity matrices, and econometric hypotheses.</p>
+                                <div class="quarto-categories">
+                <div class="quarto-category">Foundations</div>
               </div>
                   </div>
   </div>
@@ -145,7 +339,7 @@ ul.task-list li input[type="checkbox"] {
       <div>
       <div class="quarto-title-meta-heading">Published</div>
       <div class="quarto-title-meta-contents">
-        <p class="date">September 22, 2026</p>
+        <p class="date">October 4, 2026</p>
       </div>
     </div>
     
@@ -156,7 +350,16 @@ ul.task-list li input[type="checkbox"] {
   </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
-    
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#three-core-hypotheses-under-investigation" id="toc-three-core-hypotheses-under-investigation" class="nav-link active" data-scroll-target="#three-core-hypotheses-under-investigation">Three Core Hypotheses Under Investigation</a></li>
+  <li><a href="#the-log-linear-spatial-durbin-specification" id="toc-the-log-linear-spatial-durbin-specification" class="nav-link" data-scroll-target="#the-log-linear-spatial-durbin-specification">The Log-Linear Spatial Durbin Specification</a></li>
+  </ul>
+</nav>
+    </div>
 <!-- main -->
 <main class="content quarto-banner-title-block" id="quarto-document-content">
 
@@ -164,131 +367,55 @@ ul.task-list li input[type="checkbox"] {
 
 
 
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
+<div class="article-dateline-bar">
+<p><a href="../../index.html" class="smart-back-link" data-smart-back="true">← Back to Where You Were</a> <span><strong>REXBURG, Idaho</strong> · Filed 2026-10-04 · Track: <strong>Foundations</strong></span></p>
 </div>
-<div class="callout-title-container flex-fill">
-Project Overview
+<div class="milestone-callout">
+<span class="milestone-badge">Milestone 1 · Research Design &amp; Data Architecture</span>
+<div style="font-family:Georgia,serif; font-weight:700; font-size:1.08rem; margin-bottom:0.25rem;">
+Defining Census ACS Variables &amp; Spatial Contiguity Matrix (W)
+</div>
+<div style="font-size:0.94rem; color:var(--text-muted);">
+Completed October 4, 2026 — locked in API ingestion schemas, county boundary shapefiles, and log-linear Spatial Durbin equations. &nbsp;<a href="../capstone-milestones/index.html" style="color:var(--accent-primary); font-weight:700;">View Full Milestone Command Log →</a>
 </div>
 </div>
-<div class="callout-body-container callout-body">
-<p>This proposal outlines my Senior Capstone Project for the B.S. in Data Science at Brigham Young University-Idaho. The project focuses on combining public real estate market listings with geographic census data to analyze rental affordability and predict fair market valuations using spatial statistics and machine learning.</p>
-</div>
-</div>
-<section id="personal-academic-background" class="level2">
-<h2 class="anchored" data-anchor-id="personal-academic-background">1. Personal &amp; Academic Background</h2>
-<p>I am a senior Data Science student at Brigham Young University-Idaho with a strong focus on statistical modeling, machine learning, and spatial analytics.</p>
+<p><strong>REXBURG, Idaho —</strong> Twelve days after opening this research journal, I finalized the formal technical blueprint governing how data enters, transforms, and models across all <strong>44 Idaho counties</strong>. In applied econometrics, skipping strict spatial specification leads to biased estimates whenever neighboring counties share labor markets and commuting corridors.</p>
+<section id="three-core-hypotheses-under-investigation" class="level3">
+<h3 class="anchored" data-anchor-id="three-core-hypotheses-under-investigation">Three Core Hypotheses Under Investigation</h3>
+<p>Every script in this repository is designed to test three falsifiable empirical claims:</p>
 <ul>
-<li><strong>Core Coursework Completed:</strong>
-<ul>
-<li><strong>MATH 425:</strong> Applied Linear Regression</li>
-<li><strong>CS 450:</strong> Machine Learning and Data Mining</li>
-<li><strong>DS 350:</strong> Data Science peograming / Senior Project Prep</li>
-</ul></li>
-<li><strong>Career Objectives:</strong> Upon graduation, I plan to work as a Data Analyst or Applied Data Scientist in real estate technology, urban economics, or quantitative finance—leveraging predictive models to evaluate asset valuations and market efficiency.</li>
-<li><strong>Contact Details:</strong>
-<ul>
-<li>BYU-I Email: <code>kok24001@byui.edu</code></li>
-<li>Personal Email: <code>kshengbe@gmail.com</code></li>
-</ul></li>
-</ul>
-<hr>
-</section>
-<section id="project-motivation-core-research-questions" class="level2">
-<h2 class="anchored" data-anchor-id="project-motivation-core-research-questions">2. Project Motivation &amp; Core Research Questions</h2>
-<p>Housing affordability and rental price volatility are critical economic factors impacting households, urban planners, and real estate investors. Standard real estate algorithms often rely primarily on physical building parameters (e.g., square footage, number of bedrooms/bathrooms), frequently underestimating hyper-local demographic and spatial influences.</p>
-<section id="primary-research-questions" class="level3">
-<h3 class="anchored" data-anchor-id="primary-research-questions">Primary Research Questions</h3>
-<ol type="1">
-<li><strong>Feature Importance:</strong> Which subset of property characteristics (e.g., square footage, proximity to city center, local median household income, vacancy rates) serves as the strongest predictor of rental rates?</li>
-<li><strong>Spatial Clustering:</strong> How do price-per-square-foot metrics cluster geographically across neighboring zip codes and census tracts?</li>
-<li><strong>Model Performance:</strong> How accurately can machine learning regression models (such as Random Forest and XGBoost) estimate fair market rental values compared to baseline linear models?</li>
-</ol>
-<hr>
-</section>
-</section>
-<section id="data-ingestion-technical-stack" class="level2">
-<h2 class="anchored" data-anchor-id="data-ingestion-technical-stack">3. Data Ingestion &amp; Technical Stack</h2>
-<p>To address these questions, I am engineering an automated data pipeline in R to ingest, harmonize, and model multi-source datasets.</p>
-<section id="data-sources" class="level3">
-<h3 class="anchored" data-anchor-id="data-sources">Data Sources</h3>
-<ul>
-<li><strong>Public Real Estate Listings:</strong> Property features and historical pricing data from Zillow Research and Redfin data exports.</li>
-<li><strong>U.S. Census Bureau Demographic Data:</strong> Hyper-local socioeconomic attributes (median household income, housing unit density, poverty rates) retrieved via the <code>tidycensus</code> API.</li>
+<li><strong>Hypothesis 1 (Regional Price Clustering):</strong> County-level median gross rents and home values exhibit strong positive spatial autocorrelation (<span class="math inline">\(I &gt; 0.50\)</span>, <span class="math inline">\(p &lt; 0.001\)</span>), forming statistically distinct high-cost and low-cost regional clusters.</li>
+<li><strong>Hypothesis 2 (Cross-County Spillovers):</strong> Rising household incomes and tight vacancy rates in anchor job counties directly elevate rents in adjacent counties—meaning the <strong>Spatial Durbin Model (SDM)</strong> will outperform both ordinary least squares (OLS) and restricted spatial lag/error alternatives.</li>
+<li><strong>Hypothesis 3 (The Campus Lease Wedge):</strong> In university counties (<strong>Madison</strong>, <strong>Latah</strong>, <strong>Bannock</strong>, and <strong>Ada</strong>), per-bed off-campus contracts create an effective cost per square foot far above countywide Census medians.</li>
 </ul>
 </section>
-<section id="tech-stack" class="level3">
-<h3 class="anchored" data-anchor-id="tech-stack">Tech Stack</h3>
-<ul>
-<li><strong>Data Wrangling &amp; Pipeline:</strong> R (<code>tidyverse</code>, <code>janitor</code>)</li>
-<li><strong>Spatial Analysis &amp; GIS:</strong> <code>sf</code>, <code>leaflet</code>, <code>spatialreg</code></li>
-<li><strong>Machine Learning &amp; Modeling:</strong> <code>tidymodels</code>, <code>ranger</code> (Random Forest), <code>xgboost</code></li>
-<li><strong>Publishing &amp; Version Control:</strong> Quarto, GitHub Pages, Git</li>
+<section id="the-log-linear-spatial-durbin-specification" class="level3">
+<h3 class="anchored" data-anchor-id="the-log-linear-spatial-durbin-specification">The Log-Linear Spatial Durbin Specification</h3>
+<p>To measure both internal county fundamentals (<span class="math inline">\(X_i \beta\)</span>) and neighboring spillover shocks (<span class="math inline">\(W_{ij} X_j \theta\)</span>) simultaneously, we specify the Spatial Durbin Model in log-linear elasticity form:</p>
+<p><span class="math display">\[\ln(\text{Rent}_i) = \rho \sum_{j=1}^{44} W_{ij} \ln(\text{Rent}_j) + X_i \beta + \sum_{j=1}^{44} W_{ij} X_j \theta + \varepsilon_i\]</span></p>
+<p>Here, <span class="math inline">\(W_{ij}\)</span> is a row-standardized <strong>Queen contiguity spatial weight matrix</strong> linking counties that share a border or vertex, <span class="math inline">\(\rho\)</span> captures endogenous rent feedback across borders, and <span class="math inline">\(\theta\)</span> isolates how neighboring income, vacancy, and student enrollment spill over into county <span class="math inline">\(i\)</span>.</p>
+<div class="work-links-box">
+<h4 class="anchored">
+Relevant Work, Code &amp; Connected Dispatches
+</h4>
+<ul class="work-links-list">
+<li>
+→ <a href="../welcome/index.html">Previous Dispatch: Semester Kickoff (Sep 22)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Why Idaho’s rental market requires spatial &amp; student-level analysis</span>
+</li>
+<li>
+→ <a href="../data-wrangling-and-eda/index.html">Next Dispatch: Milestone 1 Data Wrangling &amp; EDA (Oct 22)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Executing the ACS ingestion pipeline and diagnosing skewness</span>
+</li>
+<li>
+→ <a href="../capstone-milestones/index.html">Milestone Command Log</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Track Milestone 1 completion alongside Milestones 2–4</span>
+</li>
+<li>
+→ <a href="https://github.com/kshengbe-dot/my-senior-data-science-blog" target="_blank" rel="noopener">Source Code on GitHub</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Inspect data ingestion scripts and project configuration</span>
+</li>
 </ul>
-<hr>
-</section>
-</section>
-<section id="domain-investigation-real-estate-economics-spatial-econometrics" class="level2">
-<h2 class="anchored" data-anchor-id="domain-investigation-real-estate-economics-spatial-econometrics">4. Domain Investigation: Real Estate Economics &amp; Spatial Econometrics</h2>
-<p>Executing this project requires building domain expertise in real estate economics and spatial data science:</p>
-<ul>
-<li><strong>Hedonic Pricing Theory:</strong> Analyzing how individual structural and environmental amenities contribute to overall asset valuation.</li>
-<li><strong>Spatial Autocorrelation:</strong> Quantifying neighborhood price dependencies using spatial statistics (e.g., Moran’s I) to identify hot spots and cold spots.</li>
-<li><strong>Affordability Metrics:</strong> Calculating price-to-income and rent-to-income ratios across target regions to assess housing stress.</li>
-</ul>
-<hr>
-</section>
-<section id="unique-project-deliverables" class="level2">
-<h2 class="anchored" data-anchor-id="unique-project-deliverables">5. Unique Project Deliverables</h2>
-<p>Beyond the core course requirements (blog updates, professional resume, and final presentation), this capstone project will yield the following deliverables:</p>
-<ol type="1">
-<li><strong>Automated ETL &amp; Missing Value Pipeline:</strong> An R script for cleaning raw listings, imputing missing geographical coordinates, and joining census spatial polygons.</li>
-<li><strong>Interactive Spatial Map (<code>leaflet</code> &amp; <code>plotly</code>):</strong> An interactive geospatial web app displaying price-per-square-foot heatmaps and neighborhood affordability boundaries.</li>
-<li><strong>Machine Learning Model Benchmark:</strong> A cross-validated model comparison suite (Lasso/Ridge, Random Forest, XGBoost) built with <code>tidymodels</code> to minimize valuation Root Mean Squared Error (RMSE).</li>
-<li><strong>Custom R Package:</strong> A documented R package encapsulating my custom data transformation routines, real estate <code>ggplot2</code> themes, and spatial evaluation utilities.</li>
-</ol>
-<hr>
-</section>
-<section id="project-roadmap-milestones" class="level2">
-<h2 class="anchored" data-anchor-id="project-roadmap-milestones">6. Project Roadmap &amp; Milestones</h2>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Milestone</th>
-<th style="text-align: left;">Target Scope</th>
-<th style="text-align: left;">Status</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><strong>Milestone 1</strong></td>
-<td style="text-align: left;">Project Proposal &amp; Data Pipeline Architecture</td>
-<td style="text-align: left;"><strong>Completed</strong></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>Milestone 2</strong></td>
-<td style="text-align: left;">Exploratory Spatial Data Analysis (EDA) &amp; Map Rendering</td>
-<td style="text-align: left;"><strong>In Progress</strong></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>Milestone 3</strong></td>
-<td style="text-align: left;">Feature Engineering, Model Training, &amp; Tuning</td>
-<td style="text-align: left;"><strong>Upcoming</strong></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>Milestone 4</strong></td>
-<td style="text-align: left;">Interactive Dashboard Deployment &amp; Final Report</td>
-<td style="text-align: left;"><strong>Upcoming</strong></td>
-</tr>
-</tbody>
-</table>
+</div>
+<div class="entry-nav-footer">
+<p><a href="../welcome/index.html" class="btn-journal-secondary">← Dispatch 01: Kickoff (Sep 22)</a> <a href="../../index.html" class="btn-journal-secondary" data-smart-back="true">Back to Where You Were</a> <a href="../data-wrangling-and-eda/index.html" class="btn-journal-primary">Dispatch 03: Wrangling &amp; EDA (Oct 22) →</a></p>
+</div>
 
 
 </section>
@@ -314,6 +441,150 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
     }
   }
   toggleBodyColorPrimary();  
+  const disableStylesheet = (stylesheets) => {
+    for (let i=0; i < stylesheets.length; i++) {
+      const stylesheet = stylesheets[i];
+      stylesheet.rel = 'prefetch';
+    }
+  }
+  const enableStylesheet = (stylesheets) => {
+    for (let i=0; i < stylesheets.length; i++) {
+      const stylesheet = stylesheets[i];
+      stylesheet.rel = 'stylesheet';
+    }
+  }
+  const manageTransitions = (selector, allowTransitions) => {
+    const els = window.document.querySelectorAll(selector);
+    for (let i=0; i < els.length; i++) {
+      const el = els[i];
+      if (allowTransitions) {
+        el.classList.remove('notransition');
+      } else {
+        el.classList.add('notransition');
+      }
+    }
+  }
+  const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+    const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+    const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+    let newTheme = '';
+    if(darkModeDefault) {
+      newTheme = isAlternate ? baseTheme : alternateTheme;
+    } else {
+      newTheme = isAlternate ? alternateTheme : baseTheme;
+    }
+    const changeGiscusTheme = () => {
+      // From: https://github.com/giscus/giscus/issues/336
+      const sendMessage = (message) => {
+        const iframe = document.querySelector('iframe.giscus-frame');
+        if (!iframe) return;
+        iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+      }
+      sendMessage({
+        setConfig: {
+          theme: newTheme
+        }
+      });
+    }
+    const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+    if (isGiscussLoaded) {
+      changeGiscusTheme();
+    }
+  }
+  const toggleColorMode = (alternate) => {
+    // Switch the stylesheets
+    const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+    manageTransitions('#quarto-margin-sidebar .nav-link', false);
+    if (alternate) {
+      enableStylesheet(alternateStylesheets);
+      for (const sheetNode of alternateStylesheets) {
+        if (sheetNode.id === "quarto-bootstrap") {
+          toggleBodyColorMode(sheetNode);
+        }
+      }
+    } else {
+      disableStylesheet(alternateStylesheets);
+      toggleBodyColorPrimary();
+    }
+    manageTransitions('#quarto-margin-sidebar .nav-link', true);
+    // Switch the toggles
+    const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+    for (let i=0; i < toggles.length; i++) {
+      const toggle = toggles[i];
+      if (toggle) {
+        if (alternate) {
+          toggle.classList.add("alternate");     
+        } else {
+          toggle.classList.remove("alternate");
+        }
+      }
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455)
+    if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+      manageTransitions("body", false);
+      window.scrollTo(0, 1);
+      setTimeout(() => {
+        window.scrollTo(0, 0);
+        manageTransitions("body", true);
+      }, 40);  
+    }
+  }
+  const isFileUrl = () => { 
+    return window.location.protocol === 'file:';
+  }
+  const hasAlternateSentinel = () => {  
+    let styleSentinel = getColorSchemeSentinel();
+    if (styleSentinel !== null) {
+      return styleSentinel === "alternate";
+    } else {
+      return false;
+    }
+  }
+  const setStyleSentinel = (alternate) => {
+    const value = alternate ? "alternate" : "default";
+    if (!isFileUrl()) {
+      window.localStorage.setItem("quarto-color-scheme", value);
+    } else {
+      localAlternateSentinel = value;
+    }
+  }
+  const getColorSchemeSentinel = () => {
+    if (!isFileUrl()) {
+      const storageValue = window.localStorage.getItem("quarto-color-scheme");
+      return storageValue != null ? storageValue : localAlternateSentinel;
+    } else {
+      return localAlternateSentinel;
+    }
+  }
+  const darkModeDefault = false;
+  let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+  // Dark / light mode switch
+  window.quartoToggleColorScheme = () => {
+    // Read the current dark / light value 
+    let toAlternate = !hasAlternateSentinel();
+    toggleColorMode(toAlternate);
+    setStyleSentinel(toAlternate);
+    toggleGiscusIfUsed(toAlternate, darkModeDefault);
+  };
+  // Ensure there is a toggle, if there isn't float one in the top right
+  if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+    const a = window.document.createElement('a');
+    a.classList.add('top-right');
+    a.classList.add('quarto-color-scheme-toggle');
+    a.href = "";
+    a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+    const i = window.document.createElement("i");
+    i.classList.add('bi');
+    a.appendChild(i);
+    window.document.body.appendChild(a);
+  }
+  // Switch to dark mode if need be
+  if (hasAlternateSentinel()) {
+    toggleColorMode(true);
+  } else {
+    toggleColorMode(false);
+  }
   const icon = "";
   const anchorJS = new window.AnchorJS();
   anchorJS.options = {
@@ -719,4 +990,5 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
 
 
 
+<script src="../../site_libs/quarto-html/zenscroll-min.js"></script>
 </body></html>

@@ -1,3 +1,21 @@
+
+# Helper: return direct official website link or explicit missing-site notice
+format_official_site <- function(place_name, website_url) {
+  if (!is.null(website_url) && !is.na(website_url) && nzchar(trimws(website_url))) {
+    htmltools::tags$a(
+      href = trimws(website_url),
+      target = "_blank",
+      rel = "noopener noreferrer",
+      "Official Website ↗"
+    )
+  } else {
+    htmltools::tags$span(
+      style = "color: #64748b; font-weight: 600;",
+      paste0("No official website listed for ", place_name)
+    )
+  }
+}
+
 library(shiny)
 library(bslib)
 library(dplyr)
@@ -161,7 +179,7 @@ build_county_rows <- function(r) {
     lat = rep(r$center_lat, 3),
     lon = rep(r$center_lon, 3),
     source_badge = rep("County Benchmark", 3),
-    direct_url = rep(build_directions_url(addr_main, r$center_lat, r$center_lon), 3),
+    direct_url = rep("", 3),
     link_label = rep("Pin & Route", 3),
     summary_plain = c(
       sprintf("Student/shared benchmark ~$%s/mo (or ~$%s buy) in %s.", format(stud_r, big.mark = ","), format(round(sale_base * 0.65, -3), big.mark = ","), r$city),
@@ -473,7 +491,7 @@ server <- function(input, output, session) {
           class = "d-flex flex-wrap gap-2",
           shiny::actionButton(sprintf("pick_row_%d", i), if (is_sel) "Pinned on Map" else "Inspect & Pin", class = if (is_sel) "btn btn-sm btn-bbw-white" else "btn btn-sm btn-bbw-outline"),
           shiny::tags$a(href = it$directions_url, target = "_blank", rel = "noopener noreferrer", class = "btn btn-sm btn-bbw-blue", shiny::icon("route"), " Directions"),
-          shiny::tags$a(href = it$direct_url, target = "_blank", rel = "noopener noreferrer", class = "btn btn-sm btn-bbw-outline", shiny::icon("arrow-up-right-from-square"), " ", it$link_label)
+          format_official_site(if (!is.null(it$title) && nzchar(it$title)) it$title else if (!is.null(it$name) && nzchar(it$name)) it$name else "this place", it$direct_url)
         )
       )
     })

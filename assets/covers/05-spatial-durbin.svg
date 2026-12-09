@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#172554"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient>
+  </defs>
+  <rect width="900" height="420" rx="18" fill="url(#g)"/>
+  <rect x="28" y="28" width="844" height="364" rx="12" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+<circle cx="630" cy="260" r="36" fill="#fbbf24"/><circle cx="775" cy="215" r="26" fill="#38bdf8"/><circle cx="775" cy="310" r="26" fill="#38bdf8"/><path d="M666 250 L746 222" stroke="#ffffff" stroke-width="3" stroke-dasharray="5,5"/><path d="M666 270 L746 304" stroke="#ffffff" stroke-width="3" stroke-dasharray="5,5"/><text x="612" y="266" fill="#0f172a" font-family="Georgia,serif" font-weight="700" font-size="16">SDM</text><text x="758" y="220" fill="#0f172a" font-family="Georgia,serif" font-weight="700" font-size="13">SAR</text><text x="758" y="315" fill="#0f172a" font-family="Georgia,serif" font-weight="700" font-size="13">SEM</text>
+  <text x="54" y="82" fill="#93c5fd" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700" letter-spacing="2.2">CHAPTER 05 · AUGUST 2026 · ECONOMETRIC TESTING</text>
+  <text x="54" y="138" fill="#ffffff" font-family="Georgia, Times New Roman, serif" font-size="34" font-weight="700">Spatial Durbin vs. SAR & SEM Models</text>
+  <text x="54" y="180" fill="#e2e8f0" font-family="Georgia, Times New Roman, serif" font-size="26" font-weight="400">Likelihood-Ratio Nesting Tests & Cross-County Spillover Impacts</text>
+</svg>

@@ -1,89 +1,53 @@
 ---
-title: "Senior Project Proposal: Housing Market & Rental Price Analytics"
-description: "A comprehensive overview of my senior capstone project evaluating rental price drivers, spatial dynamics, and predictive valuation models."
+title: "Dispatch 02 · Blueprint for a 44-County Spatial Housing Model"
+subtitle: "Milestone 1 Architecture: Formalizing U.S. Census ingestion, Queen contiguity matrices, and econometric hypotheses."
 author: "Shengbe Koker"
-date: "2026-09-22"
-categories: [Senior Project, Proposal, Real Estate Analytics, Machine Learning, R]
-image: ../../profile.jpg
+date: "2026-10-04"
+image: "../../assets/covers/02-proposal.png"
+categories: [Foundations]
 ---
 
-::: callout-note
-## Project Overview
+<div class="article-dateline-bar">
+  <a href="../../index.html" class="smart-back-link" data-smart-back="true">&larr; Back to Where You Were</a>
+  <span><strong>REXBURG, Idaho</strong> · Filed 2026-10-04 · Track: <strong>Foundations</strong></span>
+</div>
 
-This proposal outlines my Senior Capstone Project for the B.S. in Data Science at Brigham Young University-Idaho. The project focuses on combining public real estate market listings with geographic census data to analyze rental affordability and predict fair market valuations using spatial statistics and machine learning.
-:::
+<div class="milestone-callout">
+  <span class="milestone-badge">Milestone 1 · Research Design & Data Architecture</span>
+  <div style="font-family:Georgia,serif; font-weight:700; font-size:1.08rem; margin-bottom:0.25rem;">Defining Census ACS Variables & Spatial Contiguity Matrix (W)</div>
+  <div style="font-size:0.94rem; color:var(--text-muted);">Completed October 4, 2026 — locked in API ingestion schemas, county boundary shapefiles, and log-linear Spatial Durbin equations. &nbsp;<a href="../capstone-milestones/index.html" style="color:var(--accent-primary); font-weight:700;">View Full Milestone Command Log &rarr;</a></div>
+</div>
 
-## 1. Personal & Academic Background
+**REXBURG, Idaho —** Twelve days after opening this research journal, I finalized the formal technical blueprint governing how data enters, transforms, and models across all **44 Idaho counties**. In applied econometrics, skipping strict spatial specification leads to biased estimates whenever neighboring counties share labor markets and commuting corridors.
 
-I am a senior Data Science student at Brigham Young University-Idaho with a strong focus on statistical modeling, machine learning, and spatial analytics.
+### Three Core Hypotheses Under Investigation
 
-- **Core Coursework Completed:**
-  - **MATH 425:** Applied Linear Regression
-  - **CS 450:** Machine Learning and Data Mining
-  - **DS 350:** Data Science peograming / Senior Project Prep
-- **Career Objectives:** Upon graduation, I plan to work as a Data Analyst or Applied Data Scientist in real estate technology, urban economics, or quantitative finance—leveraging predictive models to evaluate asset valuations and market efficiency.
-- **Contact Details:**
-  - BYU-I Email: `kok24001@byui.edu`
-  - Personal Email: `kshengbe@gmail.com`
+Every script in this repository is designed to test three falsifiable empirical claims:
 
-------------------------------------------------------------------------
+* **Hypothesis 1 (Regional Price Clustering):** County-level median gross rents and home values exhibit strong positive spatial autocorrelation ($I > 0.50$, $p < 0.001$), forming statistically distinct high-cost and low-cost regional clusters.
+* **Hypothesis 2 (Cross-County Spillovers):** Rising household incomes and tight vacancy rates in anchor job counties directly elevate rents in adjacent counties—meaning the **Spatial Durbin Model (SDM)** will outperform both ordinary least squares (OLS) and restricted spatial lag/error alternatives.
+* **Hypothesis 3 (The Campus Lease Wedge):** In university counties (**Madison**, **Latah**, **Bannock**, and **Ada**), per-bed off-campus contracts create an effective cost per square foot far above countywide Census medians.
 
-## 2. Project Motivation & Core Research Questions
+### The Log-Linear Spatial Durbin Specification
 
-Housing affordability and rental price volatility are critical economic factors impacting households, urban planners, and real estate investors. Standard real estate algorithms often rely primarily on physical building parameters (e.g., square footage, number of bedrooms/bathrooms), frequently underestimating hyper-local demographic and spatial influences.
+To measure both internal county fundamentals ($X_i \beta$) and neighboring spillover shocks ($W_{ij} X_j \theta$) simultaneously, we specify the Spatial Durbin Model in log-linear elasticity form:
 
-### Primary Research Questions
+$$\ln(\text{Rent}_i) = \rho \sum_{j=1}^{44} W_{ij} \ln(\text{Rent}_j) + X_i \beta + \sum_{j=1}^{44} W_{ij} X_j \theta + \varepsilon_i$$
 
-1.  **Feature Importance:** Which subset of property characteristics (e.g., square footage, proximity to city center, local median household income, vacancy rates) serves as the strongest predictor of rental rates?
-2.  **Spatial Clustering:** How do price-per-square-foot metrics cluster geographically across neighboring zip codes and census tracts?
-3.  **Model Performance:** How accurately can machine learning regression models (such as Random Forest and XGBoost) estimate fair market rental values compared to baseline linear models?
+Here, $W_{ij}$ is a row-standardized **Queen contiguity spatial weight matrix** linking counties that share a border or vertex, $\rho$ captures endogenous rent feedback across borders, and $\theta$ isolates how neighboring income, vacancy, and student enrollment spill over into county $i$.
 
-------------------------------------------------------------------------
+<div class="work-links-box">
+  <h4>Relevant Work, Code &amp; Connected Dispatches</h4>
+  <ul class="work-links-list">
+  <li>&#8594; <a href="../welcome/index.html">Previous Dispatch: Semester Kickoff (Sep 22)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Why Idaho’s rental market requires spatial & student-level analysis</span></li>
+  <li>&#8594; <a href="../data-wrangling-and-eda/index.html">Next Dispatch: Milestone 1 Data Wrangling & EDA (Oct 22)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Executing the ACS ingestion pipeline and diagnosing skewness</span></li>
+  <li>&#8594; <a href="../capstone-milestones/index.html">Milestone Command Log</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Track Milestone 1 completion alongside Milestones 2–4</span></li>
+  <li>&#8594; <a href="https://github.com/kshengbe-dot/my-senior-data-science-blog" target="_blank" rel="noopener">Source Code on GitHub</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Inspect data ingestion scripts and project configuration</span></li>
+  </ul>
+</div>
 
-## 3. Data Ingestion & Technical Stack
-
-To address these questions, I am engineering an automated data pipeline in R to ingest, harmonize, and model multi-source datasets.
-
-### Data Sources
-
-- **Public Real Estate Listings:** Property features and historical pricing data from Zillow Research and Redfin data exports.
-- **U.S. Census Bureau Demographic Data:** Hyper-local socioeconomic attributes (median household income, housing unit density, poverty rates) retrieved via the `tidycensus` API.
-
-### Tech Stack
-
-- **Data Wrangling & Pipeline:** R (`tidyverse`, `janitor`)
-- **Spatial Analysis & GIS:** `sf`, `leaflet`, `spatialreg`
-- **Machine Learning & Modeling:** `tidymodels`, `ranger` (Random Forest), `xgboost`
-- **Publishing & Version Control:** Quarto, GitHub Pages, Git
-
-------------------------------------------------------------------------
-
-## 4. Domain Investigation: Real Estate Economics & Spatial Econometrics
-
-Executing this project requires building domain expertise in real estate economics and spatial data science:
-
-- **Hedonic Pricing Theory:** Analyzing how individual structural and environmental amenities contribute to overall asset valuation.
-- **Spatial Autocorrelation:** Quantifying neighborhood price dependencies using spatial statistics (e.g., Moran's I) to identify hot spots and cold spots.
-- **Affordability Metrics:** Calculating price-to-income and rent-to-income ratios across target regions to assess housing stress.
-
-------------------------------------------------------------------------
-
-## 5. Unique Project Deliverables
-
-Beyond the core course requirements (blog updates, professional resume, and final presentation), this capstone project will yield the following deliverables:
-
-1.  **Automated ETL & Missing Value Pipeline:** An R script for cleaning raw listings, imputing missing geographical coordinates, and joining census spatial polygons.
-2.  **Interactive Spatial Map (`leaflet` & `plotly`):** An interactive geospatial web app displaying price-per-square-foot heatmaps and neighborhood affordability boundaries.
-3.  **Machine Learning Model Benchmark:** A cross-validated model comparison suite (Lasso/Ridge, Random Forest, XGBoost) built with `tidymodels` to minimize valuation Root Mean Squared Error (RMSE).
-4.  **Custom R Package:** A documented R package encapsulating my custom data transformation routines, real estate `ggplot2` themes, and spatial evaluation utilities.
-
-------------------------------------------------------------------------
-
-## 6. Project Roadmap & Milestones
-
-| Milestone | Target Scope | Status |
-|:-----------------------|:-----------------------|:-----------------------|
-| **Milestone 1** | Project Proposal & Data Pipeline Architecture | **Completed** |
-| **Milestone 2** | Exploratory Spatial Data Analysis (EDA) & Map Rendering | **In Progress** |
-| **Milestone 3** | Feature Engineering, Model Training, & Tuning | **Upcoming** |
-| **Milestone 4** | Interactive Dashboard Deployment & Final Report | **Upcoming** |
+<div class="entry-nav-footer">
+  <a href="../welcome/index.html" class="btn-journal-secondary">&larr; Dispatch 01: Kickoff (Sep 22)</a>
+  <a href="../../index.html" class="btn-journal-secondary" data-smart-back="true">Back to Where You Were</a>
+  <a href="../data-wrangling-and-eda/index.html" class="btn-journal-primary">Dispatch 03: Wrangling & EDA (Oct 22) &rarr;</a>
+</div>

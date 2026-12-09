@@ -1,3 +1,20 @@
+
+format_official_site <- function(place_name, website_url) {
+  if (!is.null(website_url) && !is.na(website_url) && nzchar(trimws(website_url))) {
+    htmltools::tags$a(
+      href = trimws(website_url),
+      target = "_blank",
+      rel = "noopener noreferrer",
+      "Official Website ↗"
+    )
+  } else {
+    htmltools::tags$span(
+      style = "color: #64748b; font-weight: 600;",
+      paste0("No official website listed for ", place_name)
+    )
+  }
+}
+
 build_directions_url <- function(dest_label, lat = NA_real_, lon = NA_real_, origin = "", mode = "driving") {
   dest_param <- if (is.finite(lat) && is.finite(lon)) {
     sprintf("%.6f,%.6f", lat, lon)
@@ -79,7 +96,7 @@ fetch_osm_idaho_complexes <- function(geoid, city_name, lat, lon, limit = 12L) {
       lat = p_lat,
       lon = p_lon,
       source_badge = if (nzchar(raw_site)) "OSM Complex Site" else "Live OSM Complex",
-      direct_url = if (nzchar(raw_site)) raw_site else build_directions_url(full_addr, p_lat, p_lon),
+      direct_url = if (nzchar(raw_site)) raw_site else "",
       link_label = if (nzchar(raw_site)) "Complex Website" else "Pin & Address",
       summary_plain = sprintf("Mapped %s in %s at %s.", tolower(cat_type), city_name, full_addr),
       details_plain = if (nzchar(raw_site)) sprintf("Direct complex site: %s", raw_site) else "Verify floor plans, pricing, and availability directly with property management.",

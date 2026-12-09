@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0b132b"/><stop offset="100%" stop-color="#1e40af"/></linearGradient>
+  </defs>
+  <rect width="900" height="420" rx="18" fill="url(#g)"/>
+  <rect x="28" y="28" width="844" height="364" rx="12" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+<line x1="560" y1="220" x2="790" y2="220" stroke="#94a3b8" stroke-width="5"/><circle cx="560" cy="220" r="13" fill="#38bdf8"/><circle cx="790" cy="220" r="13" fill="#fbbf24"/><line x1="560" y1="285" x2="830" y2="285" stroke="#94a3b8" stroke-width="5"/><circle cx="560" cy="285" r="13" fill="#38bdf8"/><circle cx="830" cy="285" r="13" fill="#fbbf24"/>
+  <text x="54" y="82" fill="#93c5fd" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700" letter-spacing="2.2">CHAPTER 08 · DECEMBER 2026 · FLAGSHIP REPORT</text>
+  <text x="54" y="138" fill="#ffffff" font-family="Georgia, Times New Roman, serif" font-size="34" font-weight="700">Why College Towns Warp Idaho’s Rental Market</text>
+  <text x="54" y="180" fill="#e2e8f0" font-family="Georgia, Times New Roman, serif" font-size="26" font-weight="400">How Per-Bed Leases & Neighbor Spillovers Reshape Affordability</text>
+</svg>

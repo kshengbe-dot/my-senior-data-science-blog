@@ -1,113 +1,52 @@
 ---
-title: "Milestone 3: Modeling Off-Campus Student & International Housing Rent Across Idaho's 44 Counties"
-subtitle: "Spatial Cross-Validation, Hyperparameter Tuning, and Econometric Spillovers for Rexburg, Moscow, Boise, and Beyond"
+title: "Dispatch 07 · The Per-Bed Illusion in Idaho’s College Towns"
+subtitle: "Milestone 4 Field Investigation: Comparing off-campus per-bed student contracts against countywide Census medians."
 author: "Shengbe Koker"
-date: "2026-12-08"
-categories: [Spatial Econometrics, Tidymodels, Housing Affordability, Idaho, R]
-format:
-  html:
-    toc: true
-    code-fold: true
-image: ../../profile.jpg
+date: "2026-12-05"
+image: "../../assets/covers/07-student-44-counties.png"
+categories: [Housing & Student Rent]
 ---
 
-## Executive Summary & Motivation
+<div class="article-dateline-bar">
+  <a href="../../index.html" class="smart-back-link" data-smart-back="true">&larr; Back to Where You Were</a>
+  <span><strong>REXBURG, Idaho</strong> · Filed 2026-12-05 · Track: <strong>Housing & Student Rent</strong></span>
+</div>
 
-For college students—and especially **international students (`F-1` and `J-1` visa holders)** arriving in Idaho without a local credit history or co-signer—choosing a university campus is inseparable from choosing a local rental market. Across Idaho's **44 counties**, off-campus housing costs vary dramatically between university hubs such as **Madison County (BYU–Idaho in Rexburg)**, **Latah County (University of Idaho in Moscow)**, **Ada County (Boise State University in Boise)**, **Canyon County (College of Idaho / CWI in Nampa–Caldwell)**, **Bannock County (Idaho State University in Pocatello)**, **Twin Falls County (College of Southern Idaho)**, and **Kootenai County (North Idaho College in Coeur d'Alene)**.
+<div class="milestone-callout">
+  <span class="milestone-badge">Milestone 4 Field Audit · Dual-Market Student Housing</span>
+  <div style="font-family:Georgia,serif; font-weight:700; font-size:1.08rem; margin-bottom:0.25rem;">Benchmarking Per-Bed Student Leases Across Rexburg, Moscow, Pocatello & Boise</div>
+  <div style="font-size:0.94rem; color:var(--text-muted);">Filed December 5, 2026 — integrates off-campus per-bed pricing and international student (F-1/J-1) walk-zone constraints into our 44-county scanner. &nbsp;<a href="../capstone-milestones/index.html" style="color:var(--accent-primary); font-weight:700;">View Full Milestone Command Log &rarr;</a></div>
+</div>
 
-In **Milestone 2**, we established using **Global Moran's $I$** and **Local Indicators of Spatial Association (LISA)** that Idaho county median gross rent is strongly spatially autocorrelated rather than randomly distributed across the state. In **Milestone 3**, we move from exploratory spatial diagnostics to predictive and structural modeling:
+**REXBURG, Idaho —** In most American housing markets, a lease covers an entire apartment or house. In Idaho’s major university hubs—**Rexburg (BYU–Idaho)**, **Moscow (University of Idaho)**, **Pocatello (Idaho State University)**, and **Boise (Boise State University)**—off-campus housing operates under a fundamentally different pricing unit: **the individual bed**.
 
-1. **Leakage-Free Spatial Cross-Validation (`rsample::manual_rset`):** Because neighboring Idaho counties share regional housing markets, standard random $k$-fold cross-validation leaks spatial information across adjacent borders. We partition Idaho's 44 counties into contiguous geographic blocks via $k$-means clustering on county centroids.
-2. **Feature Engineering & Hyperparameter Tuning (`recipes`, `workflowsets`, `tune_grid`):** We augment baseline ACS structural covariates (`log_median_income`, `log_home_value`, `pct_bachelors`) with **student- and international-market indicators**—college enrollment share (`B14001_008` + `B14001_009`), foreign-born population share (`B05002_013`), renter-occupied unit share (`B25003_003`), value-to-income ratio, education-income interaction, and Queen-contiguity spatial covariate lags ($WX$)—and tune Random Forest hyperparameters (`mtry`, `min_n`) across spatial blocks.
-3. **Spatial Econometric Benchmarks (`spatialreg`):** We compare our tuned `tidymodels` workflows against **Spatial Lag (SAR)**, **Spatial Durbin (SDM)**, and **Spatial Error (SEM)** maximum-likelihood models, testing nested specifications via **Likelihood-Ratio (`LR.Sarlm`)** tests and decomposing direct vs. indirect neighbor spillovers (`spatialreg::impacts`).
+### Why Census Tables Understate Campus Housing Pressure
 
----
+As part of **Milestone 4** (filed **December 5, 2026**), I compiled per-bed student contract benchmarks across all four university hubs and compared them directly against countywide ACS median gross rents:
 
-## 1. Idaho Student & International Housing Data Architecture
+| University Hub (County) | Typical Student Bed Contract | Implied 4-Bed Unit Revenue | Countywide ACS Median Rent | Effective Unit Premium |
+| :--- | :---: | :---: | :---: | :---: |
+| **Rexburg** (Madison County) | $465 / mo | $1,860 / mo | $860 / mo | **+116%** |
+| **Pocatello** (Bannock County) | $535 / mo | $2,140 / mo | $910 / mo | **+135%** |
+| **Moscow** (Latah County) | $765 / mo | $3,060 / mo | $1,090 / mo | **+181%** |
+| **Boise** (Ada County) | $925 / mo | $3,700 / mo | $1,480 / mo | **+150%** |
 
-We pull 2020–2024 5-year American Community Survey (ACS) estimates and TIGER/Line county boundaries for all **44 counties in Idaho (FIPS `16`)** using `tidycensus::get_acs()`:
+### The International Student Walk-Zone Constraint
 
-| ACS Table / Code | Variable Name | Role in Idaho Student Rent Pipeline |
-| :--- | :--- | :--- |
-| `B25064_001` | `median_rent` / `log_median_rent` | Primary modeling target (monthly gross rent, `$`) |
-| `B19013_001` | `median_income` / `log_median_income` | Baseline local purchasing power & annualized rent-burden denominator |
-| `B25077_001` | `median_home_value` / `log_home_value` | Property valuation anchor & price-to-income ratio numerator |
-| `B15003_022` | `pct_bachelors` | Adult educational attainment (`25+` with Bachelor's degree) |
-| `B14001_008`, `B14001_009` | `college_enrolled_pct` | Undergraduate + graduate enrollment share of total county population |
-| `B05002_013`, `B05001_006` | `foreign_born_pct`, `non_citizen_pct` | International resident and non-citizen (`F-1`/`J-1`/visa) concentration |
-| `B25003_003` / `B25003_001` | `renter_share_pct` | Share of occupied housing units that are renter-occupied |
+For **international students (F-1 and J-1 visa holders)** arriving in Rexburg or Moscow without U.S. credit histories or personal vehicles, searching five miles outside town for lower family rents is not an option. Demand concentrates inside a tight **10-to-15 minute walking perimeter** around campus, creating steep micro-location premiums that countywide averages completely smooth over.
 
-### Idaho University & College Hub Benchmarks
+<div class="work-links-box">
+  <h4>Relevant Work, Code &amp; Connected Dispatches</h4>
+  <ul class="work-links-list">
+  <li>&#8594; <a href="../capstone-milestones/index.html">Previous Dispatch: Milestone Command Log (Dec 1)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">See how Milestone 4 builds on Milestones 1–3</span></li>
+  <li>&#8594; <a href="../idaho-housing-deep-dive/index.html">Next Dispatch: Dec 9 Special Investigation Report</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Full visual synthesis combining student per-bed gaps and corridor spillovers</span></li>
+  <li>&#8594; <a href="http://127.0.0.1:5823/" target="_blank" rel="noopener">Open 44-County Rent & Buy Scanner</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Compare university counties against all 44 Idaho counties live</span></li>
+  <li>&#8594; <a href="https://github.com/kshengbe-dot/my-senior-data-science-blog" target="_blank" rel="noopener">GitHub Repository</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Review student rent benchmark data tables</span></li>
+  </ul>
+</div>
 
-To keep our modeling grounded in real student budgeting decisions, we track seven primary higher-education counties across Idaho:
-
-* **Madison County (`16065`) — BYU–Idaho (Rexburg):** Highest student concentration in the state, where semester-based student housing contracts and high renter turnover shape local rent dynamics.
-* **Latah County (`16057`) — University of Idaho (Moscow):** High graduate and international research student presence on the Palouse, bordering Whitman County, WA.
-* **Ada County (`16001`) & Canyon County (`16027`) — Boise State University, College of Idaho & CWI:** Treasure Valley metro core experiencing strong regional spillover pressure across contiguous counties.
-* **Bannock County (`16005`) — Idaho State University (Pocatello):** Southeast Idaho regional university hub with distinct affordability and renter-share characteristics.
-* **Twin Falls County (`16083`) & Kootenai County (`16055`) — College of Southern Idaho & North Idaho College:** Magic Valley and Northern Idaho gateway markets.
-
----
-
-## 2. Leakage-Free Spatial Block Cross-Validation & `workflowsets` Tuning
-
-When county rents exhibit positive spatial autocorrelation ($I > 0$), randomly assigning counties to training and validation folds places adjacent counties on opposite sides of the split, artificially inflating out-of-sample $R^2$ and understating RMSE.
-
-Instead, we construct $k$ geographically contiguous blocks across Idaho's 44 counties (`assign_spatial_blocks()`) and pass them into `rsample::manual_rset()`. Every preprocessing step—median imputation, zero-variance filtering, and z-score standardization—is estimated strictly inside each training fold.
-
-```r
-rec_base <- recipes::recipe(
-  log_median_rent ~ log_median_income + log_home_value + pct_bachelors,
-  data = model_df
-) %>%
-  recipes::step_impute_median(recipes::all_numeric_predictors()) %>%
-  recipes::step_zv(recipes::all_predictors()) %>%
-  recipes::step_normalize(recipes::all_numeric_predictors())
-
-rec_eng <- recipes::recipe(
-  log_median_rent ~ log_median_income + log_home_value + pct_bachelors +
-    log_pop + value_to_income_ratio + edu_income_interact +
-    college_enrolled_pct + foreign_born_pct + renter_share_pct +
-    wx_log_income + wx_log_home_value + wx_pct_bachelors,
-  data = model_df
-) %>%
-  recipes::step_impute_median(recipes::all_numeric_predictors()) %>%
-  recipes::step_zv(recipes::all_predictors()) %>%
-  recipes::step_normalize(recipes::all_numeric_predictors())
-```
-
-Using `workflowsets::workflow_set()` and `tune::tune_grid()`, we evaluate both linear regression (`lm`) and tuned Random Forest (`ranger`) specifications across identical spatial blocks:
-
-* **`base_lm` & `base_rf_tuned`:** Baseline structural housing predictors only.
-* **`eng_idaho_student_lm` & `eng_idaho_student_rf`:** Adds student enrollment share, international/foreign-born share, renter share, value-to-income ratio, education-income interaction, and Queen-contiguity neighbor covariate lags ($WX$).
-
----
-
-## 3. Structural Spatial Econometrics: SAR, SDM, SEM & Spillover Impacts
-
-To test whether neighborhood rent spillovers operate through endogenous rent diffusion ($
-ho W y$), exogenous neighbor covariates ($W X 	heta$), or spatially correlated unobserved shocks ($\lambda W u$), we estimate three maximum-likelihood models via `spatialreg`:
-
-1. **Spatial Lag Model (SAR):** $y = 
-ho W y + Xeta + arepsilon$
-2. **Spatial Durbin Model (SDM):** $y = 
-ho W y + Xeta + W X	heta + arepsilon$
-3. **Spatial Error Model (SEM):** $y = Xeta + u, \quad u = \lambda W u + arepsilon$
-
-We evaluate nested restrictions with **`spatialreg::LR.Sarlm()`** (testing SDM vs. SAR where $	heta = 0$, SDM vs. SEM common-factor restriction $	heta + 
-hoeta = 0$, and SDM vs. OLS) and compute **Direct, Indirect (Spillover), and Total Impacts** via Monte Carlo simulation (`spatialreg::impacts(..., R = 499)`). For international and domestic students comparing nearby counties—such as Ada vs. Canyon County in the Treasure Valley or Madison vs. Bonneville/Fremont Counties in Eastern Idaho—the **indirect impact** quantifies how income and home-value growth in one county spills over into neighboring county rents.
-
----
-
-## 4. Interactive Idaho Student Housing Explorer (`app.R`)
-
-All Milestone 2 and Milestone 3 diagnostics are integrated into our interactive Shiny dashboard (`app.R`), locked specifically to **Idaho's 44 counties**:
-
-* **Idaho Student & Intl Hubs Tab:** Side-by-side comparison of monthly rent, annual housing cost, rent-to-income burden, college enrollment share, foreign-born share, non-citizen share, and renter share across Idaho's 7 university counties.
-* **County Choropleth & LISA Map:** Interactive Leaflet map with layers for LISA clusters, median rent, rent burden, college enrollment, foreign-born share, renter share, and model residuals, plus a filter to highlight Idaho university hubs.
-* **Model Comparison & Tuning Grid Tabs:** Out-of-sample spatial block CV RMSE and $R^2$, residual Moran's $I$, `workflowsets::rank_results()` hyperparameter leaderboard, Likelihood-Ratio nesting tests, and SDM/SAR spillover impacts.
-
-```bash
-# Run the Idaho Student & International Housing Rent Shiny App locally
-Rscript -e 'shiny::runApp("app.R", port = 5823)'
-```
+<div class="entry-nav-footer">
+  <a href="../capstone-milestones/index.html" class="btn-journal-secondary">&larr; Dispatch 06: Build Log (Dec 1)</a>
+  <a href="../../index.html" class="btn-journal-secondary" data-smart-back="true">Back to Where You Were</a>
+  <a href="../idaho-housing-deep-dive/index.html" class="btn-journal-primary">Dispatch 08: Special Report (Dec 9) &rarr;</a>
+</div>

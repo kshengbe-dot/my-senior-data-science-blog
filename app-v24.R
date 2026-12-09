@@ -1,3 +1,20 @@
+
+format_official_site <- function(place_name, website_url) {
+  if (!is.null(website_url) && !is.na(website_url) && nzchar(trimws(website_url))) {
+    htmltools::tags$a(
+      href = trimws(website_url),
+      target = "_blank",
+      rel = "noopener noreferrer",
+      "Official Website ↗"
+    )
+  } else {
+    htmltools::tags$span(
+      style = "color: #64748b; font-weight: 600;",
+      paste0("No official website listed for ", place_name)
+    )
+  }
+}
+
 library(shiny)
 library(bslib)
 library(tidycensus)

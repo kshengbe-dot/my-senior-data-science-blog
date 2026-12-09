@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Shengbe Koker | Data Science Portfolio – my-senior-data-science-blog</title>
+<title>Shengbe Koker — Data Science Research Journal – Shengbe Koker · Research Journal</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -24,7 +24,6 @@ ul.task-list li input[type="checkbox"] {
 
 
 <script src="site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="site_libs/quarto-nav/headroom.min.js"></script>
 <script src="site_libs/clipboard/clipboard.min.js"></script>
 <script src="site_libs/quarto-search/autocomplete.umd.js"></script>
 <script src="site_libs/quarto-search/fuse.min.js"></script>
@@ -37,10 +36,12 @@ ul.task-list li input[type="checkbox"] {
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark.css" rel="prefetch" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark.min.css" rel="prefetch" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -97,6 +98,170 @@ ul.task-list li input[type="checkbox"] {
     }
   })
   </script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // 1. Track exact page & filter state so "Back to Where You Were" returns the reader to their exact previous view
+  const currentUrl = window.location.href;
+  const isListingPage = !!document.querySelector(".quarto-grid-item, .list .quarto-post");
+  if (isListingPage) {
+    sessionStorage.setItem("journal_last_index_url", currentUrl);
+    sessionStorage.setItem("journal_last_index_label", "Back to Journal Feed");
+  }
+
+  // Wire up any smart back button on article pages
+  document.querySelectorAll("[data-smart-back]").forEach(btn => {
+    btn.addEventListener("click", function (e) {
+      const savedIndex = sessionStorage.getItem("journal_last_index_url");
+      const ref = document.referrer;
+      if (ref && ref.indexOf(window.location.host) !== -1 && ref !== window.location.href) {
+        e.preventDefault();
+        window.location.href = ref;
+      } else if (savedIndex) {
+        e.preventDefault();
+        window.location.href = savedIndex;
+      }
+    });
+  });
+
+  // 2. Staggered scroll-reveal animation
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+      }
+    });
+  }, { threshold: 0.06 });
+
+  document.querySelectorAll(".quarto-grid-item, .kpi-card, .story-pullquote, .journal-header-card, .status-strip, .milestone-callout, .work-links-box, .cell-output-display").forEach((el, i) => {
+    el.classList.add("reveal-on-scroll");
+    el.style.transitionDelay = Math.min(i * 40, 260) + "ms";
+    observer.observe(el);
+  });
+
+  // 3. Smooth animated KPI counters
+  document.querySelectorAll("[data-count-to]").forEach(el => {
+    const target = parseFloat(el.getAttribute("data-count-to"));
+    const prefix = el.getAttribute("data-prefix") || "";
+    const suffix = el.getAttribute("data-suffix") || "";
+    const decimals = (el.getAttribute("data-decimals") || "0") * 1;
+    const duration = 950;
+    const start = performance.now();
+    function step(now) {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const val = (target * eased).toFixed(decimals);
+      el.textContent = prefix + val + suffix;
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+
+  // 4. Instant category filtering (both sidebar and top filter pills)
+  function applyCategoryFilter(catName) {
+    const items = document.querySelectorAll(".quarto-grid-item, .list .quarto-post");
+    const catLinks = document.querySelectorAll(".quarto-listing-category .category, .category-pill-btn");
+    const normalized = (catName || "").trim().toLowerCase();
+
+    catLinks.forEach(el => {
+      const elCat = (el.getAttribute("data-filter-cat") || el.getAttribute("data-category") || el.textContent || "").replace(/\(\d+\)/g, "").trim().toLowerCase();
+      if ((normalized === "" || normalized === "all") && (elCat === "all" || elCat === "")) {
+        el.classList.add("active");
+      } else if (elCat === normalized) {
+        el.classList.add("active");
+      } else {
+        el.classList.remove("active");
+      }
+    });
+
+    if (!items.length) return;
+    items.forEach(card => {
+      const col = card.closest(".g-col-1, .g-col-12, [class*=g-col-]") || card;
+      if (!normalized || normalized === "all") {
+        col.style.display = "";
+        return;
+      }
+      const cardCats = Array.from(card.querySelectorAll(".listing-category")).map(c => c.textContent.trim().toLowerCase());
+      const dataCats = (card.getAttribute("data-categories") || "").toLowerCase();
+      const match = cardCats.includes(normalized) || dataCats.includes(normalized);
+      col.style.display = match ? "" : "none";
+    });
+    sessionStorage.setItem("journal_last_index_url", window.location.href);
+  }
+
+  document.querySelectorAll(".quarto-listing-category .category").forEach(el => {
+    el.style.cursor = "pointer";
+    el.addEventListener("click", function (e) {
+      e.preventDefault();
+      const raw = this.textContent.replace(/\(\d+\)/g, "").trim();
+      if (raw.toLowerCase() === "all") {
+        history.replaceState(null, "", window.location.pathname);
+        applyCategoryFilter("all");
+      } else {
+        history.replaceState(null, "", "#category=" + encodeURIComponent(raw));
+        applyCategoryFilter(raw);
+      }
+    });
+  });
+
+  document.querySelectorAll(".category-pill-btn").forEach(btn => {
+    btn.addEventListener("click", function () {
+      const target = this.getAttribute("data-filter-cat") || "all";
+      if (target === "all") {
+        history.replaceState(null, "", window.location.pathname);
+      } else {
+        history.replaceState(null, "", "#category=" + encodeURIComponent(target));
+      }
+      applyCategoryFilter(target);
+    });
+  });
+
+  if (window.location.hash && window.location.hash.startsWith("#category=")) {
+    const initialCat = decodeURIComponent(window.location.hash.replace("#category=", ""));
+    setTimeout(() => applyCategoryFilter(initialCat), 80);
+  }
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const here = window.location.href.split("#")[0] + window.location.hash;
+  const savedUrl = sessionStorage.getItem("journal_origin_url");
+  if (savedUrl && savedUrl === here) {
+    sessionStorage.removeItem("journal_origin_url");
+    sessionStorage.removeItem("journal_origin_label");
+  }
+  const isHub = !!document.querySelector(".quarto-grid-item, .list .quarto-post") || window.location.pathname.includes("capstone-milestones");
+  if (isHub) {
+    document.querySelectorAll("a[href]").forEach(a => {
+      a.addEventListener("click", function () {
+        const href = this.getAttribute("href") || "";
+        if (href.startsWith("#") || href.startsWith("http")) return;
+        const label = window.location.pathname.includes("capstone-milestones") ? "Return to Milestone Command Log" : "Return to Journal Feed";
+        sessionStorage.setItem("journal_origin_url", window.location.href);
+        sessionStorage.setItem("journal_origin_label", label);
+      });
+    });
+  }
+  const activeUrl = sessionStorage.getItem("journal_origin_url");
+  const activeLabel = sessionStorage.getItem("journal_origin_label") || "Return to Journal Feed";
+  document.querySelectorAll("[data-smart-back]").forEach(btn => {
+    if (!activeUrl || activeUrl === here) {
+      btn.style.display = "none";
+    } else {
+      btn.style.display = "inline-flex";
+      btn.textContent = "← " + activeLabel;
+      btn.setAttribute("href", activeUrl);
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        sessionStorage.removeItem("journal_origin_url");
+        sessionStorage.removeItem("journal_origin_label");
+        window.location.href = activeUrl;
+      });
+    }
+  });
+});
+</script>
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
   <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
@@ -138,8 +303,11 @@ window.Quarto = {
     <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
+    <a href="./index.html" class="navbar-brand navbar-brand-logo">
+    <img src="./assets/author-portrait.jpg" alt="" class="navbar-logo">
+    </a>
     <a class="navbar-brand" href="./index.html">
-    <span class="navbar-title">my-senior-data-science-blog</span>
+    <span class="navbar-title">Shengbe Koker · Research Journal</span>
     </a>
   </div>
             <div id="quarto-search" class="" title="Search"></div>
@@ -147,24 +315,30 @@ window.Quarto = {
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="./index.html" aria-current="page"> 
+<span class="menu-text">Journal</span></a>
+  </li>  
   <li class="nav-item">
     <a class="nav-link" href="./about.html"> 
-<span class="menu-text">About Shengbe Koker</span></a>
+<span class="menu-text">About</span></a>
   </li>  
-  <li class="nav-item compact">
-    <a class="nav-link" href="https://github.com/"> <i class="bi bi-github" role="img">
-</i> 
-<span class="menu-text"></span></a>
+  <li class="nav-item">
+    <a class="nav-link" href="http://127.0.0.1:5823/"> 
+<span class="menu-text">44-County Scanner</span></a>
   </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item compact">
-    <a class="nav-link" href="https://twitter.com"> <i class="bi bi-twitter" role="img">
+    <a class="nav-link" href="https://github.com/kshengbe-dot/my-senior-data-science-blog"> <i class="bi bi-github" role="img">
 </i> 
 <span class="menu-text"></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
 </div>
       </div> <!-- /container-fluid -->
     </nav>
@@ -174,61 +348,106 @@ window.Quarto = {
 <!-- sidebar -->
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        
-    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(8)</span></div><div class="category" data-category="Data Storytelling">Data Storytelling <span class="quarto-category-count">(1)</span></div><div class="category" data-category="Data Wrangling">Data Wrangling <span class="quarto-category-count">(1)</span></div><div class="category" data-category="EDA">EDA <span class="quarto-category-count">(1)</span></div><div class="category" data-category="Housing Affordability">Housing Affordability <span class="quarto-category-count">(2)</span></div><div class="category" data-category="Idaho">Idaho <span class="quarto-category-count">(1)</span></div><div class="category" data-category="Machine Learning">Machine Learning <span class="quarto-category-count">(2)</span></div><div class="category" data-category="Milestones">Milestones <span class="quarto-category-count">(1)</span></div><div class="category" data-category="Portfolio">Portfolio <span class="quarto-category-count">(1)</span></div><div class="category" data-category="Proposal">Proposal <span class="quarto-category-count">(1)</span></div><div class="category" data-category="R">R <span class="quarto-category-count">(5)</span></div><div class="category" data-category="Real Estate Analytics">Real Estate Analytics <span class="quarto-category-count">(2)</span></div><div class="category" data-category="Roadmap">Roadmap <span class="quarto-category-count">(1)</span></div><div class="category" data-category="Senior Project">Senior Project <span class="quarto-category-count">(4)</span></div><div class="category" data-category="Shiny">Shiny <span class="quarto-category-count">(1)</span></div><div class="category" data-category="Spatial Analysis">Spatial Analysis <span class="quarto-category-count">(2)</span></div><div class="category" data-category="Spatial Econometrics">Spatial Econometrics <span class="quarto-category-count">(4)</span></div><div class="category" data-category="Tidymodels">Tidymodels <span class="quarto-category-count">(2)</span></div><div class="category" data-category="Welcome">Welcome <span class="quarto-category-count">(1)</span></div><div class="category" data-category="tidymodels">tidymodels <span class="quarto-category-count">(1)</span></div></div></div>
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#chronological-journal-dispatches-sep-22-dec-9-2026" id="toc-chronological-journal-dispatches-sep-22-dec-9-2026" class="nav-link active" data-scroll-target="#chronological-journal-dispatches-sep-22-dec-9-2026">Chronological Journal Dispatches (Sep 22 – Dec 9, 2026)</a></li>
+  </ul>
+</nav>
+    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(8)</span></div><div class="category" data-category="EDA &amp; Modeling">EDA &amp; Modeling <span class="quarto-category-count">(2)</span></div><div class="category" data-category="Foundations">Foundations <span class="quarto-category-count">(2)</span></div><div class="category" data-category="Housing &amp; Student Rent">Housing &amp; Student Rent <span class="quarto-category-count">(2)</span></div><div class="category" data-category="Spatial Econometrics">Spatial Econometrics <span class="quarto-category-count">(2)</span></div></div></div>
 <!-- main -->
 <main class="content column-page-left" id="quarto-document-content">
 
-<header id="title-block-header" class="quarto-title-block default">
-<div class="quarto-title">
-<h1 class="title">Shengbe Koker | Data Science Portfolio</h1>
-<p class="subtitle lead">Idaho Student &amp; International Housing Rent Analytics, Spatial Econometrics &amp; Machine Learning</p>
-</div>
 
 
 
-<div class="quarto-title-meta column-page-left">
-
-    
-  
-    
-  </div>
-  
-
-
-</header>
-
-
-<div class="editorial-hero">
-<h1 class="hero-title">
-Where Spatial Data Meets Real-World Housing Decisions
+<div class="journal-header-card">
+<div>
+<span class="journal-kicker">Investigative Data Science Journal · Fall 2026</span>
+<h1 class="journal-headline">
+How Rent, College Towns &amp; Neighboring Counties Shape Housing in Idaho
 </h1>
-<p class="hero-lead">
-Shengbe Koker · 44-county Idaho housing &amp; spatial econometrics research.
+<p style="color:var(--text-muted); font-size:1.05rem;">
+Welcome to my ongoing Fall 2026 senior capstone investigation. Class began in September, with my first dispatch filed on <strong>September 22, 2026</strong>, and we have been building, auditing, and expanding this 44-county Idaho housing pipeline continuously through today, <strong>December 9, 2026</strong>—linking U.S. Census ingestion, spatial spillover models (<strong>SDM, SAR, and SEM</strong>), and live student rent benchmarks.
 </p>
-<p><a href="posts/idaho-housing-deep-dive/index.html" class="hero-btn">Read Flagship Story</a></p>
-</div>
-<div class="callout callout-style-simple callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-Featured Senior Capstone: Idaho Campus &amp; International Student Rent Explorer
+<div style="margin-top:1.15rem; display:flex; flex-wrap:wrap; gap:0.65rem;">
+<p><a href="posts/welcome/index.html" class="btn-journal-primary">Read Dispatch 01 (Sep 22) →</a> <a href="posts/idaho-housing-deep-dive/index.html" class="btn-journal-secondary">Latest Feature Report (Dec 9)</a></p>
 </div>
 </div>
-<div class="callout-body-container callout-body">
-<p>Built for college students and international (<code>F-1</code> / <code>J-1</code>) students across all <strong>44 Idaho counties</strong>—comparing off-campus rents, international student communities, and spatial spillovers across <strong>BYU-Idaho (Rexburg)</strong>, <strong>University of Idaho (Moscow)</strong>, <strong>Boise State (Boise)</strong>, <strong>Idaho State (Pocatello)</strong>, <strong>CWI</strong>, and <strong>CSI</strong>.</p>
-<ul>
-<li><strong>Live Portfolio &amp; Blog:</strong> <a href="https://kshengbe-dot.github.io/my-senior-data-science-blog/">kshengbe-dot.github.io/my-senior-data-science-blog</a></li>
-<li><strong>Source Code &amp; Shiny App (<code>app.R</code>):</strong> <a href="https://github.com/kshengbe-dot/my-senior-data-science-blog">GitHub Repository</a></li>
-<li><strong>Capstone Milestones:</strong> <a href="./posts/capstone-milestones/index.html">View Full Milestone Roadmap &amp; Tracker</a></li>
-</ul>
+<div class="author-profile-panel">
+<img src="assets/author-portrait.jpg" alt="Shengbe Koker" class="author-profile-photo">
+<div style="font-family:Georgia,serif; font-weight:700; font-size:1.12rem; color:var(--text-main);">
+Shengbe Koker
 </div>
+<div style="font-size:0.86rem; color:var(--text-muted); margin-top:3px;">
+Senior Data Science Capstone<br>Rexburg, Idaho
+</div>
+</div>
+</div>
+<div class="status-strip">
+<div>
+<span class="live-pulse-dot"></span><strong>Live Newsroom &amp; Build Status (Dec 9, 2026):</strong> Started <strong>Sep 22, 2026</strong> and actively building today — all 4 capstone milestones linked across 8 investigative dispatches and our interactive 44-County Rent &amp; Buy Scanner.
+</div>
+<p><a href="http://127.0.0.1:5823/" target="_blank" style="font-weight:700; color:inherit; text-decoration:underline;">Open 44-County Scanner ↗</a></p>
+</div>
+<div class="kpi-grid">
+<div class="kpi-card">
+<div class="kpi-value" data-count-to="44">
+44
+</div>
+<div class="kpi-label">
+Idaho Counties Modeled
+</div>
+</div>
+<div class="kpi-card">
+<div class="kpi-value" data-count-to="0.64" data-decimals="2">
+0.64
+</div>
+<div class="kpi-label">
+Global Moran’s I Clustering
+</div>
+</div>
+<div class="kpi-card">
+<div class="kpi-value" data-count-to="31" data-suffix="%">
+31%
+</div>
+<div class="kpi-label">
+Peak Corridor Rent Spillover
+</div>
+</div>
+<div class="kpi-card">
+<div class="kpi-value" data-count-to="8">
+8
+</div>
+<div class="kpi-label">
+Investigative Dispatches
+</div>
+</div>
+</div>
+<section id="chronological-journal-dispatches-sep-22-dec-9-2026" class="level2">
+<h2 class="anchored" data-anchor-id="chronological-journal-dispatches-sep-22-dec-9-2026">Chronological Journal Dispatches (Sep 22 – Dec 9, 2026)</h2>
+<div class="category-pill-bar" role="group" aria-label="Filter journal entries by track">
+<button type="button" class="category-pill-btn active" data-filter-cat="all">
+All Dispatches (8)
+</button>
+<button type="button" class="category-pill-btn" data-filter-cat="Foundations">
+Foundations (2)
+</button>
+<button type="button" class="category-pill-btn" data-filter-cat="EDA &amp; Modeling">
+EDA &amp; Modeling (2)
+</button>
+<button type="button" class="category-pill-btn" data-filter-cat="Spatial Econometrics">
+Spatial Econometrics (2)
+</button>
+<button type="button" class="category-pill-btn" data-filter-cat="Housing &amp; Student Rent">
+Housing &amp; Student Rent (2)
+</button>
 </div>
 
 
 
+</section>
 
 <div class="quarto-listing quarto-listing-container-grid" id="listing-listing">
 <div class="listing-actions-group">
@@ -257,25 +476,229 @@ Featured Senior Capstone: Idaho Campus &amp; International Student Rent Explorer
     </div>
 </div>
 <div class="list grid quarto-listing-cols-3">
-<div class="g-col-1" data-index="0" data-categories="Data Storytelling,Spatial Econometrics,Housing Affordability" data-listing-date-sort="1796799600000" data-listing-file-modified-sort="1796846988613" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="2" data-listing-word-count-sort="202">
-<a href="./posts/idaho-housing-deep-dive/index.html" class="quarto-grid-link">
+<div class="g-col-1" data-index="0" data-categories="Foundations" data-listing-date-sort="1790056800000" data-listing-file-modified-sort="1796851236498" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="5" data-listing-word-count-sort="816">
+<a href="./posts/welcome/index.html" class="quarto-grid-link">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
-<img loading="lazy" src="./assets/covers/hero-spatial.svg" class="thumbnail-image card-img" style="height: 150px;">
+<img loading="lazy" src="./assets/covers/01-welcome.png" class="thumbnail-image card-img" style="height: 150px;">
 </p>
 <div class="card-body post-contents">
 <h5 class="no-anchor card-title listing-title">
-Why College Towns Warp Idaho’s Rental Market
+Dispatch 01 · Inside Idaho’s Hidden Housing Divide
 </h5>
 <div class="listing-categories">
-<div class="listing-category" onclick="window.quartoListingCategory('Data Storytelling'); return false;">
-Data Storytelling
+<div class="listing-category" onclick="window.quartoListingCategory('Foundations'); return false;">
+Foundations
 </div>
+</div>
+<div class="card-text listing-description">
+“Living and studying in Rexburg, Idaho, I noticed a striking puzzle: countywide Census tables label Madison County an affordable rural market, yet students signing per-bed…
+</div>
+<div class="card-attribution card-text-small justify">
+<div class="listing-author">
+Shengbe Koker
+</div>
+<div class="listing-date">
+Sep 22, 2026
+</div>
+</div>
+</div>
+</div>
+</a>
+</div>
+<div class="g-col-1" data-index="1" data-categories="Foundations" data-listing-date-sort="1791093600000" data-listing-file-modified-sort="1796851236499" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="3" data-listing-word-count-sort="440">
+<a href="./posts/project-proposal/index.html" class="quarto-grid-link">
+<div class="quarto-grid-item card h-100 card-left">
+<p class="card-img-top">
+<img loading="lazy" src="./assets/covers/02-proposal.png" class="thumbnail-image card-img" style="height: 150px;">
+</p>
+<div class="card-body post-contents">
+<h5 class="no-anchor card-title listing-title">
+Dispatch 02 · Blueprint for a 44-County Spatial Housing Model
+</h5>
+<div class="listing-categories">
+<div class="listing-category" onclick="window.quartoListingCategory('Foundations'); return false;">
+Foundations
+</div>
+</div>
+<div class="card-text listing-description">
+← Back to Where You Were <span><strong>REXBURG, Idaho</strong> · Filed 2026-10-04 · Track: <strong>Foundations</strong></span>
+</div>
+<div class="card-attribution card-text-small justify">
+<div class="listing-author">
+Shengbe Koker
+</div>
+<div class="listing-date">
+Oct 4, 2026
+</div>
+</div>
+</div>
+</div>
+</a>
+</div>
+<div class="g-col-1" data-index="2" data-categories="EDA &amp; Modeling" data-listing-date-sort="1792648800000" data-listing-file-modified-sort="1796851236501" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="3" data-listing-word-count-sort="539">
+<a href="./posts/data-wrangling-and-eda/index.html" class="quarto-grid-link">
+<div class="quarto-grid-item card h-100 card-left">
+<p class="card-img-top">
+<img loading="lazy" src="./assets/covers/03-wrangling-eda.png" class="thumbnail-image card-img" style="height: 150px;">
+</p>
+<div class="card-body post-contents">
+<h5 class="no-anchor card-title listing-title">
+Dispatch 03 · Auditing 44 Counties: How Resort Towns Skew Idaho’s Rent Map
+</h5>
+<div class="listing-categories">
+<div class="listing-category" onclick="window.quartoListingCategory('EDA &amp; Modeling'); return false;">
+EDA &amp; Modeling
+</div>
+</div>
+<div class="card-text listing-description">
+This exploratory data analysis (EDA) represents Phase 1 of my senior capstone project. The objective is to establish an automated data ingestion, cleaning, and feature…
+</div>
+<div class="card-attribution card-text-small justify">
+<div class="listing-author">
+Shengbe Koker
+</div>
+<div class="listing-date">
+Oct 22, 2026
+</div>
+</div>
+</div>
+</div>
+</a>
+</div>
+<div class="g-col-1" data-index="3" data-categories="EDA &amp; Modeling" data-listing-date-sort="1793862000000" data-listing-file-modified-sort="1796851236502" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="3" data-listing-word-count-sort="405">
+<a href="./posts/spatial-and-ml-modeling/index.html" class="quarto-grid-link">
+<div class="quarto-grid-item card h-100 card-left">
+<p class="card-img-top">
+<img loading="lazy" src="./assets/covers/04-spatial-ml.png" class="thumbnail-image card-img" style="height: 150px;">
+</p>
+<div class="card-body post-contents">
+<h5 class="no-anchor card-title listing-title">
+Dispatch 04 · Geography Is Not Noise: Moran’s I Hits 0.64 Across Idaho
+</h5>
+<div class="listing-categories">
+<div class="listing-category" onclick="window.quartoListingCategory('EDA &amp; Modeling'); return false;">
+EDA &amp; Modeling
+</div>
+</div>
+<div class="card-text listing-description">
+← Back to Where You Were <span><strong>REXBURG, Idaho</strong> · Filed 2026-11-05 · Track: <strong>EDA &amp; Modeling</strong></span>
+</div>
+<div class="card-attribution card-text-small justify">
+<div class="listing-author">
+Shengbe Koker
+</div>
+<div class="listing-date">
+Nov 5, 2026
+</div>
+</div>
+</div>
+</div>
+</a>
+</div>
+<div class="g-col-1" data-index="4" data-categories="Spatial Econometrics" data-listing-date-sort="1795330800000" data-listing-file-modified-sort="1796851236503" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="3" data-listing-word-count-sort="443">
+<a href="./posts/spatial-durbin-lr-spillovers/index.html" class="quarto-grid-link">
+<div class="quarto-grid-item card h-100 card-left">
+<p class="card-img-top">
+<img loading="lazy" src="./assets/covers/05-spatial-durbin.png" class="thumbnail-image card-img" style="height: 150px;">
+</p>
+<div class="card-body post-contents">
+<h5 class="no-anchor card-title listing-title">
+Dispatch 05 · How Rent Shocks Spill Across County Lines in Idaho
+</h5>
+<div class="listing-categories">
 <div class="listing-category" onclick="window.quartoListingCategory('Spatial Econometrics'); return false;">
 Spatial Econometrics
 </div>
-<div class="listing-category" onclick="window.quartoListingCategory('Housing Affordability'); return false;">
-Housing Affordability
+</div>
+<div class="card-text listing-description">
+← Back to Where You Were <span><strong>REXBURG, Idaho</strong> · Filed 2026-11-22 · Track: <strong>Spatial Econometrics</strong></span>
+</div>
+<div class="card-attribution card-text-small justify">
+<div class="listing-author">
+Shengbe Koker
+</div>
+<div class="listing-date">
+Nov 22, 2026
+</div>
+</div>
+</div>
+</div>
+</a>
+</div>
+<div class="g-col-1" data-index="5" data-categories="Spatial Econometrics" data-listing-date-sort="1796108400000" data-listing-file-modified-sort="1796851236504" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="2" data-listing-word-count-sort="374">
+<a href="./posts/capstone-milestones/index.html" class="quarto-grid-link">
+<div class="quarto-grid-item card h-100 card-left">
+<p class="card-img-top">
+<img loading="lazy" src="./assets/covers/06-roadmap.png" class="thumbnail-image card-img" style="height: 150px;">
+</p>
+<div class="card-body post-contents">
+<h5 class="no-anchor card-title listing-title">
+Dispatch 06 · Inside the Build: Tracking All 4 Capstone Milestones
+</h5>
+<div class="listing-categories">
+<div class="listing-category" onclick="window.quartoListingCategory('Spatial Econometrics'); return false;">
+Spatial Econometrics
+</div>
+</div>
+<div class="card-text listing-description">
+← Back to Where You Were <span><strong>REXBURG, Idaho</strong> · Filed 2026-12-01 · Track: <strong>Spatial Econometrics</strong></span>
+</div>
+<div class="card-attribution card-text-small justify">
+<div class="listing-author">
+Shengbe Koker
+</div>
+<div class="listing-date">
+Dec 1, 2026
+</div>
+</div>
+</div>
+</div>
+</a>
+</div>
+<div class="g-col-1" data-index="6" data-categories="Housing &amp; Student Rent" data-listing-date-sort="1796454000000" data-listing-file-modified-sort="1796851236505" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="3" data-listing-word-count-sort="444">
+<a href="./posts/milestone-3-idaho-student-rent/index.html" class="quarto-grid-link">
+<div class="quarto-grid-item card h-100 card-left">
+<p class="card-img-top">
+<img loading="lazy" src="./assets/covers/07-student-44-counties.png" class="thumbnail-image card-img" style="height: 150px;">
+</p>
+<div class="card-body post-contents">
+<h5 class="no-anchor card-title listing-title">
+Dispatch 07 · The Per-Bed Illusion in Idaho’s College Towns
+</h5>
+<div class="listing-categories">
+<div class="listing-category" onclick="window.quartoListingCategory('Housing &amp; Student Rent'); return false;">
+Housing &amp; Student Rent
+</div>
+</div>
+<div class="card-text listing-description">
+← Back to Where You Were <span><strong>REXBURG, Idaho</strong> · Filed 2026-12-05 · Track: <strong>Housing &amp; Student Rent</strong></span>
+</div>
+<div class="card-attribution card-text-small justify">
+<div class="listing-author">
+Shengbe Koker
+</div>
+<div class="listing-date">
+Dec 5, 2026
+</div>
+</div>
+</div>
+</div>
+</a>
+</div>
+<div class="g-col-1" data-index="7" data-categories="Housing &amp; Student Rent" data-listing-date-sort="1796799600000" data-listing-file-modified-sort="1796851236509" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="5" data-listing-word-count-sort="814">
+<a href="./posts/idaho-housing-deep-dive/index.html" class="quarto-grid-link">
+<div class="quarto-grid-item card h-100 card-left">
+<p class="card-img-top">
+<img loading="lazy" src="./assets/covers/08-flagship-story.png" class="thumbnail-image card-img" style="height: 150px;">
+</p>
+<div class="card-body post-contents">
+<h5 class="no-anchor card-title listing-title">
+Dispatch 08 · Why College Towns Warp Idaho’s Rental Market
+</h5>
+<div class="listing-categories">
+<div class="listing-category" onclick="window.quartoListingCategory('Housing &amp; Student Rent'); return false;">
+Housing &amp; Student Rent
 </div>
 </div>
 <div class="card-text listing-description">
@@ -287,288 +710,6 @@ Shengbe Koker
 </div>
 <div class="listing-date">
 Dec 9, 2026
-</div>
-</div>
-</div>
-</div>
-</a>
-</div>
-<div class="g-col-1" data-index="1" data-categories="Senior Project,Spatial Analysis,Machine Learning,tidymodels,R" data-listing-date-sort="1796713200000" data-listing-file-modified-sort="1796798612054" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="3" data-listing-word-count-sort="500">
-<a href="./posts/spatial-and-ml-modeling/index.html" class="quarto-grid-link">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="./profile.jpg" class="thumbnail-image card-img" style="height: 150px;">
-</p>
-<div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-Spatial Mapping &amp; Valuation Models: Moving Into Phase 2
-</h5>
-<div class="listing-categories">
-<div class="listing-category" onclick="window.quartoListingCategory('Senior Project'); return false;">
-Senior Project
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Spatial Analysis'); return false;">
-Spatial Analysis
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Machine Learning'); return false;">
-Machine Learning
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('tidymodels'); return false;">
-tidymodels
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('R'); return false;">
-R
-</div>
-</div>
-<div class="card-text listing-description">
-Using the free U.S. Census Bureau API and tidycensus for spatial housing analysis, interactive leaflet mapping, and tidymodels benchmarks.
-</div>
-<div class="card-attribution card-text-small justify">
-<div class="listing-author">
-Shengbe Koker
-</div>
-<div class="listing-date">
-Dec 8, 2026
-</div>
-</div>
-</div>
-</div>
-</a>
-</div>
-<div class="g-col-1" data-index="2" data-categories="Senior Project,Spatial Econometrics,R,Tidymodels,Shiny" data-listing-date-sort="1796713200000" data-listing-file-modified-sort="1796782392800" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1227">
-<a href="./posts/spatial-durbin-lr-spillovers/index.html" class="quarto-grid-link">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="./posts/spatial-durbin-lr-spillovers/thumbnail.png" class="thumbnail-image card-img" style="height: 150px;">
-</p>
-<div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-Spatial Durbin vs.&nbsp;SAR &amp; SEM: Likelihood-Ratio Nesting Tests and Spillover Impacts in R
-</h5>
-<div class="listing-categories">
-<div class="listing-category" onclick="window.quartoListingCategory('Senior Project'); return false;">
-Senior Project
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Spatial Econometrics'); return false;">
-Spatial Econometrics
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('R'); return false;">
-R
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Tidymodels'); return false;">
-Tidymodels
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Shiny'); return false;">
-Shiny
-</div>
-</div>
-<div class="card-text listing-description">
-Moving beyond non-spatial baselines to compare Spatial Lag (SAR), Spatial Error (SEM), and Spatial Durbin (SDM) models using likelihood-ratio nesting tests and LeSage &amp; Pace…
-</div>
-<div class="card-attribution card-text-small justify">
-<div class="listing-author">
-Shengbe Koker
-</div>
-<div class="listing-date">
-Dec 8, 2026
-</div>
-</div>
-</div>
-</div>
-</a>
-</div>
-<div class="g-col-1" data-index="3" data-categories="Senior Project,Roadmap,Milestones,Spatial Econometrics" data-listing-date-sort="1796713200000" data-listing-file-modified-sort="1796798612052" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="2" data-listing-word-count-sort="241">
-<a href="./posts/capstone-milestones/index.html" class="quarto-grid-link">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="./profile.jpg" class="thumbnail-image card-img" style="height: 150px;">
-</p>
-<div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-Capstone Roadmap &amp; Milestone Tracker
-</h5>
-<div class="listing-categories">
-<div class="listing-category" onclick="window.quartoListingCategory('Senior Project'); return false;">
-Senior Project
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Roadmap'); return false;">
-Roadmap
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Milestones'); return false;">
-Milestones
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Spatial Econometrics'); return false;">
-Spatial Econometrics
-</div>
-</div>
-<div class="card-text listing-description">
-Current progress across the four capstone milestones: ACS pipeline architecture, exploratory spatial data analysis (LISA &amp; Leaflet), spatial econometric modeling, and…
-</div>
-<div class="card-attribution card-text-small justify">
-<div class="listing-author">
-Shengbe Koker
-</div>
-<div class="listing-date">
-Dec 8, 2026
-</div>
-</div>
-</div>
-</div>
-</a>
-</div>
-<div class="g-col-1" data-index="4" data-categories="Spatial Econometrics,Tidymodels,Housing Affordability,Idaho,R" data-listing-date-sort="1796713200000" data-listing-file-modified-sort="1796798612053" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="6" data-listing-word-count-sort="1064">
-<a href="./posts/milestone-3-idaho-student-rent/index.html" class="quarto-grid-link">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="./profile.jpg" class="thumbnail-image card-img" style="height: 150px;">
-</p>
-<div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-Milestone 3: Modeling Off-Campus Student &amp; International Housing Rent Across Idaho’s 44 Counties
-</h5>
-<div class="listing-categories">
-<div class="listing-category" onclick="window.quartoListingCategory('Spatial Econometrics'); return false;">
-Spatial Econometrics
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Tidymodels'); return false;">
-Tidymodels
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Housing Affordability'); return false;">
-Housing Affordability
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Idaho'); return false;">
-Idaho
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('R'); return false;">
-R
-</div>
-</div>
-<div class="card-text listing-description">
-For college students—and especially <strong>international students (<code>F-1</code> and <code>J-1</code> visa holders)</strong> arriving in Idaho without a local credit history or co-signer—choosing a university…<strong></strong><strong></strong><strong></strong><strong></strong><strong></strong><strong></strong><strong></strong><strong></strong>
-</div>
-<div class="card-attribution card-text-small justify">
-<div class="listing-author">
-Shengbe Koker
-</div>
-<div class="listing-date">
-Dec 8, 2026
-</div>
-</div>
-</div>
-</div>
-</a>
-</div>
-<div class="g-col-1" data-index="5" data-categories="Data Wrangling,EDA,Real Estate Analytics,R,Spatial Analysis" data-listing-date-sort="1790056800000" data-listing-file-modified-sort="1796798612053" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="4" data-listing-word-count-sort="716">
-<a href="./posts/data-wrangling-and-eda/index.html" class="quarto-grid-link">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="./profile.jpg" class="thumbnail-image card-img" style="height: 150px;">
-</p>
-<div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-Data Wrangling &amp; Exploratory Spatial Analysis: Regional Housing Dynamics
-</h5>
-<div class="listing-categories">
-<div class="listing-category" onclick="window.quartoListingCategory('Data Wrangling'); return false;">
-Data Wrangling
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('EDA'); return false;">
-EDA
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Real Estate Analytics'); return false;">
-Real Estate Analytics
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('R'); return false;">
-R
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Spatial Analysis'); return false;">
-Spatial Analysis
-</div>
-</div>
-<div class="card-text listing-description">
-An end-to-end computational workflow in R leveraging real estate metrics to evaluate valuation drivers, distribution skewness, and feature interactions.
-</div>
-<div class="card-attribution card-text-small justify">
-<div class="listing-author">
-Shengbe Koker
-</div>
-<div class="listing-date">
-Sep 22, 2026
-</div>
-</div>
-</div>
-</div>
-</a>
-</div>
-<div class="g-col-1" data-index="6" data-categories="Welcome,Portfolio" data-listing-date-sort="1790056800000" data-listing-file-modified-sort="1792637798595" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="1" data-listing-word-count-sort="36">
-<a href="./posts/welcome/index.html" class="quarto-grid-link">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="./posts/welcome/profile.jpg" class="thumbnail-image card-img" style="height: 150px;">
-</p>
-<div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-Welcome to My Data Science Portfolio
-</h5>
-<div class="listing-categories">
-<div class="listing-category" onclick="window.quartoListingCategory('Welcome'); return false;">
-Welcome
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Portfolio'); return false;">
-Portfolio
-</div>
-</div>
-<div class="card-text listing-description">
-An introduction to my senior capstone journey, analytical goals, and upcoming real estate modeling projects.
-</div>
-<div class="card-attribution card-text-small justify">
-<div class="listing-author">
-Shengbe Koker
-</div>
-<div class="listing-date">
-Sep 22, 2026
-</div>
-</div>
-</div>
-</div>
-</a>
-</div>
-<div class="g-col-1" data-index="7" data-categories="Senior Project,Proposal,Real Estate Analytics,Machine Learning,R" data-listing-date-sort="1790056800000" data-listing-file-modified-sort="1796798612054" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="4" data-listing-word-count-sort="616">
-<a href="./posts/project-proposal/index.html" class="quarto-grid-link">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="./profile.jpg" class="thumbnail-image card-img" style="height: 150px;">
-</p>
-<div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-Senior Project Proposal: Housing Market &amp; Rental Price Analytics
-</h5>
-<div class="listing-categories">
-<div class="listing-category" onclick="window.quartoListingCategory('Senior Project'); return false;">
-Senior Project
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Proposal'); return false;">
-Proposal
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Real Estate Analytics'); return false;">
-Real Estate Analytics
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('Machine Learning'); return false;">
-Machine Learning
-</div>
-<div class="listing-category" onclick="window.quartoListingCategory('R'); return false;">
-R
-</div>
-</div>
-<div class="card-text listing-description">
-A comprehensive overview of my senior capstone project evaluating rental price drivers, spatial dynamics, and predictive valuation models.
-</div>
-<div class="card-attribution card-text-small justify">
-<div class="listing-author">
-Shengbe Koker
-</div>
-<div class="listing-date">
-Sep 22, 2026
 </div>
 </div>
 </div>
@@ -600,6 +741,150 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
     }
   }
   toggleBodyColorPrimary();  
+  const disableStylesheet = (stylesheets) => {
+    for (let i=0; i < stylesheets.length; i++) {
+      const stylesheet = stylesheets[i];
+      stylesheet.rel = 'prefetch';
+    }
+  }
+  const enableStylesheet = (stylesheets) => {
+    for (let i=0; i < stylesheets.length; i++) {
+      const stylesheet = stylesheets[i];
+      stylesheet.rel = 'stylesheet';
+    }
+  }
+  const manageTransitions = (selector, allowTransitions) => {
+    const els = window.document.querySelectorAll(selector);
+    for (let i=0; i < els.length; i++) {
+      const el = els[i];
+      if (allowTransitions) {
+        el.classList.remove('notransition');
+      } else {
+        el.classList.add('notransition');
+      }
+    }
+  }
+  const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+    const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+    const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+    let newTheme = '';
+    if(darkModeDefault) {
+      newTheme = isAlternate ? baseTheme : alternateTheme;
+    } else {
+      newTheme = isAlternate ? alternateTheme : baseTheme;
+    }
+    const changeGiscusTheme = () => {
+      // From: https://github.com/giscus/giscus/issues/336
+      const sendMessage = (message) => {
+        const iframe = document.querySelector('iframe.giscus-frame');
+        if (!iframe) return;
+        iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+      }
+      sendMessage({
+        setConfig: {
+          theme: newTheme
+        }
+      });
+    }
+    const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+    if (isGiscussLoaded) {
+      changeGiscusTheme();
+    }
+  }
+  const toggleColorMode = (alternate) => {
+    // Switch the stylesheets
+    const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+    manageTransitions('#quarto-margin-sidebar .nav-link', false);
+    if (alternate) {
+      enableStylesheet(alternateStylesheets);
+      for (const sheetNode of alternateStylesheets) {
+        if (sheetNode.id === "quarto-bootstrap") {
+          toggleBodyColorMode(sheetNode);
+        }
+      }
+    } else {
+      disableStylesheet(alternateStylesheets);
+      toggleBodyColorPrimary();
+    }
+    manageTransitions('#quarto-margin-sidebar .nav-link', true);
+    // Switch the toggles
+    const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+    for (let i=0; i < toggles.length; i++) {
+      const toggle = toggles[i];
+      if (toggle) {
+        if (alternate) {
+          toggle.classList.add("alternate");     
+        } else {
+          toggle.classList.remove("alternate");
+        }
+      }
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455)
+    if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+      manageTransitions("body", false);
+      window.scrollTo(0, 1);
+      setTimeout(() => {
+        window.scrollTo(0, 0);
+        manageTransitions("body", true);
+      }, 40);  
+    }
+  }
+  const isFileUrl = () => { 
+    return window.location.protocol === 'file:';
+  }
+  const hasAlternateSentinel = () => {  
+    let styleSentinel = getColorSchemeSentinel();
+    if (styleSentinel !== null) {
+      return styleSentinel === "alternate";
+    } else {
+      return false;
+    }
+  }
+  const setStyleSentinel = (alternate) => {
+    const value = alternate ? "alternate" : "default";
+    if (!isFileUrl()) {
+      window.localStorage.setItem("quarto-color-scheme", value);
+    } else {
+      localAlternateSentinel = value;
+    }
+  }
+  const getColorSchemeSentinel = () => {
+    if (!isFileUrl()) {
+      const storageValue = window.localStorage.getItem("quarto-color-scheme");
+      return storageValue != null ? storageValue : localAlternateSentinel;
+    } else {
+      return localAlternateSentinel;
+    }
+  }
+  const darkModeDefault = false;
+  let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+  // Dark / light mode switch
+  window.quartoToggleColorScheme = () => {
+    // Read the current dark / light value 
+    let toAlternate = !hasAlternateSentinel();
+    toggleColorMode(toAlternate);
+    setStyleSentinel(toAlternate);
+    toggleGiscusIfUsed(toAlternate, darkModeDefault);
+  };
+  // Ensure there is a toggle, if there isn't float one in the top right
+  if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+    const a = window.document.createElement('a');
+    a.classList.add('top-right');
+    a.classList.add('quarto-color-scheme-toggle');
+    a.href = "";
+    a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+    const i = window.document.createElement("i");
+    i.classList.add('bi');
+    a.appendChild(i);
+    window.document.body.appendChild(a);
+  }
+  // Switch to dark mode if need be
+  if (hasAlternateSentinel()) {
+    toggleColorMode(true);
+  } else {
+    toggleColorMode(false);
+  }
   const icon = "";
   const anchorJS = new window.AnchorJS();
   anchorJS.options = {
@@ -1005,4 +1290,5 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
 
 
 
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
 </body></html>

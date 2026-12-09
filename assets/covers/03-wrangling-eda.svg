@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#312e81"/></linearGradient>
+  </defs>
+  <rect width="900" height="420" rx="18" fill="url(#g)"/>
+  <rect x="28" y="28" width="844" height="364" rx="12" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+<path d="M60 340 Q 180 335, 250 240 T 420 270 T 620 325 T 840 340" fill="rgba(129,140,248,0.32)" stroke="#a5b4fc" stroke-width="3.5"/><line x1="250" y1="210" x2="250" y2="350" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="6,6"/>
+  <text x="54" y="82" fill="#93c5fd" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700" letter-spacing="2.2">CHAPTER 03 · MARCH 2026 · EXPLORATORY ANALYSIS</text>
+  <text x="54" y="138" fill="#ffffff" font-family="Georgia, Times New Roman, serif" font-size="34" font-weight="700">Data Wrangling & Regional Housing Dynamics</text>
+  <text x="54" y="180" fill="#e2e8f0" font-family="Georgia, Times New Roman, serif" font-size="26" font-weight="400">Uncovering Skewness, Outliers & County Rent Distributions</text>
+</svg>

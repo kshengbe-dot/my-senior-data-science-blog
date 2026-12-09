@@ -1,14 +1,89 @@
 ---
-title: "Welcome to My Data Science Portfolio"
-description: "An introduction to my senior capstone journey, analytical goals, and upcoming real estate modeling projects."
+title: "Dispatch 01 · Inside Idaho’s Hidden Housing Divide"
+subtitle: "Semester Kickoff Report: Why countywide averages hide student rent strain and cross-border price spillovers across Idaho’s 44 counties."
 author: "Shengbe Koker"
 date: "2026-09-22"
-categories: [Welcome, Portfolio]
-image: profile.jpg
+image: "../../assets/covers/01-welcome.png"
+categories: [Foundations]
 ---
 
-Welcome! I am **Shengbe Mukeh Israel Koker**. 
+<div class="article-dateline-bar">
+  <a href="../../index.html" class="smart-back-link" data-smart-back="true">&larr; Back to Where You Were</a>
+  <span><strong>REXBURG, Idaho</strong> · Filed 2026-09-22 · Track: <strong>Foundations</strong></span>
+</div>
 
-Buckle up for the ride! This blog showcases my data science projects, exploratory spatial analysis, and machine learning research applied to housing market valuation and rental price dynamics.
+<div class="milestone-callout">
+  <span class="milestone-badge">Project Kickoff · Foundation for Milestones 1–4</span>
+  <div style="font-family:Georgia,serif; font-weight:700; font-size:1.08rem; margin-bottom:0.25rem;">Establishing the 44-County Spatial & Student Housing Investigation</div>
+  <div style="font-size:0.94rem; color:var(--text-muted);">Launched on September 22, 2026 at the start of Fall semester to unify Census ACS data, Spatial Durbin econometrics, and an interactive 44-county scanner. &nbsp;<a href="../capstone-milestones/index.html" style="color:var(--accent-primary); font-weight:700;">View Full Milestone Command Log &rarr;</a></div>
+</div>
 
-![](profile.jpg){width=60% fig-align="center"}
+**REXBURG, Idaho —** When Fall classes convened in September 2026, a stark contradiction sat in plain sight just blocks from the Brigham Young University–Idaho campus. On official U.S. Census maps, **Madison County** registers as one of the more affordable rental markets in the Mountain West. Yet walk into any off-campus leasing office in Rexburg, and students signing individual per-bed contracts face monthly housing costs that rival apartments in downtown Boise.
+
+On **September 22, 2026**, I opened this research journal to investigate why conventional housing statistics miss the real economic pressures reshaping Idaho—and to build an end-to-end data science pipeline capable of measuring them across all **44 Idaho counties**.
+
+::: {.story-pullquote}
+“Treating Idaho’s 44 counties as isolated islands misses the two forces driving real affordability: price spillovers across highway corridors and per-bed student leases in university towns.”
+:::
+
+### Two Blind Spots in Conventional Housing Analysis
+
+Over the past decade, rapid migration into the Treasure Valley (**Ada** and **Canyon** counties), luxury second-home demand in **Blaine** and **Teton** counties, and steady university enrollment across **Rexburg**, **Moscow**, **Pocatello**, and **Boise** have transformed the state’s housing landscape. Standard county-level reports fail to capture this reality for two structural reasons:
+
+1. **County Lines Do Not Stop Rent Inflation:** When housing costs surge in Boise or Idaho Falls, commuters and remote workers look to neighboring counties—pulling rents upward across county borders in ways ordinary regression ignores.
+2. **The University Per-Bed Distortion:** In college towns, apartments are leased *by the individual bed* rather than by the whole household unit. A four-bedroom apartment rented at $475 to $765 per bed generates $1,900 to $3,060 in monthly revenue—invisible in standard median gross rent tables—while disproportionately squeezing **international students (F-1 and J-1)** who depend on walkable campus housing.
+
+### The Four-Milestone Investigative Blueprint
+
+To answer both questions rigorously, I structured my senior capstone into four connected engineering milestones documented throughout this journal:
+
+| Milestone | Target Deliverable | Core Methodology & Stack | Journal Dispatch |
+| :--- | :--- | :--- | :--- |
+| **Milestone 1** | 44-County Census ACS Ingestion & Audit | `tidycensus`, `sf`, log-skewness diagnostics | [Dispatch 02](../project-proposal/index.html) & [Dispatch 03](../data-wrangling-and-eda/index.html) |
+| **Milestone 2** | Spatial Autocorrelation & ML Benchmarks | Queen matrix $W$, Moran’s $I$, `tidymodels` | [Dispatch 04](../spatial-and-ml-modeling/index.html) |
+| **Milestone 3** | Spatial Durbin (`SDM`) Spillover Proof | `spatialreg` Likelihood-Ratio tests vs. SAR/SEM | [Dispatch 05](../spatial-durbin-lr-spillovers/index.html) |
+| **Milestone 4** | Student Rent & 44-County Live Scanner | Dual-market benchmarks + interactive Shiny app | [Dispatch 07](../milestone-3-idaho-student-rent/index.html) & [Dispatch 08](../idaho-housing-deep-dive/index.html) |
+
+```{r}
+#| echo: false
+#| warning: false
+#| message: false
+library(ggplot2)
+regions <- data.frame(
+  submarket = factor(c("Resort Hubs (Blaine/Teton)", "Boise Metro (Ada/Canyon)", "North Idaho (Kootenai/Bonner)", "Eastern Corridor (Bonneville/Madison)", "Rural Agricultural Counties"),
+                     levels = rev(c("Resort Hubs (Blaine/Teton)", "Boise Metro (Ada/Canyon)", "North Idaho (Kootenai/Bonner)", "Eastern Corridor (Bonneville/Madison)", "Rural Agricultural Counties"))),
+  median_rent = c(1540, 1420, 1290, 965, 810)
+)
+ggplot(regions, aes(x = submarket, y = median_rent)) +
+  geom_col(fill = "#2563eb", width = 0.56) +
+  geom_text(aes(label = scales::dollar(median_rent)), hjust = -0.15, fontface = "bold", size = 3.8, color = "#1e293b") +
+  coord_flip() +
+  scale_y_continuous(labels = scales::dollar_format(), limits = c(0, 1820)) +
+  labs(x = NULL, y = "ACS 5-Year Median Gross Rent ($/mo)",
+       title = "Baseline Rent Gradient Across Idaho’s Five Housing Submarkets",
+       subtitle = "Initial Fall 2026 regional benchmark across all 44 Idaho counties") +
+  theme_minimal(base_size = 13) +
+  theme(
+    plot.background = element_rect(fill = "#ffffff", color = NA),
+    panel.background = element_rect(fill = "#ffffff", color = NA),
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_line(color = "#e5e7eb"),
+    axis.text = element_text(color = "#1f2937", face = "bold")
+  )
+```
+
+<div class="work-links-box">
+  <h4>Relevant Work, Code &amp; Connected Dispatches</h4>
+  <ul class="work-links-list">
+  <li>&#8594; <a href="../capstone-milestones/index.html">Milestone Command Log (All 4 Phases)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Live status of every build milestone since Sep 22, 2026</span></li>
+  <li>&#8594; <a href="https://github.com/kshengbe-dot/my-senior-data-science-blog" target="_blank" rel="noopener">GitHub Repository: my-senior-data-science-blog</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Full R, Quarto, and spatial modeling source repository</span></li>
+  <li>&#8594; <a href="http://127.0.0.1:5823/" target="_blank" rel="noopener">Interactive 44-County Rent & Buy Scanner</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Explore live county-by-county rent and valuation outputs</span></li>
+  <li>&#8594; <a href="../project-proposal/index.html">Next Dispatch: Milestone 1 Research Blueprint (Oct 4)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Formalizing Census variables and spatial weight matrices</span></li>
+  </ul>
+</div>
+
+<div class="entry-nav-footer">
+  <a href="../../index.html" class="btn-journal-secondary">&larr; Journal Feed</a>
+  <a href="../../index.html" class="btn-journal-secondary" data-smart-back="true">Back to Where You Were</a>
+  <a href="../project-proposal/index.html" class="btn-journal-primary">Dispatch 02: Project Proposal (Oct 4) &rarr;</a>
+</div>
