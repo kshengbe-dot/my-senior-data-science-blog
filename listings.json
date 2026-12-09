@@ -2,13 +2,14 @@
   {
     "listing": "/index.html",
     "items": [
-      "/posts/capstone-milestones/index.html",
+      "/posts/idaho-housing-deep-dive/index.html",
       "/posts/milestone-3-idaho-student-rent/index.html",
-      "/posts/spatial-and-ml-modeling/index.html",
+      "/posts/capstone-milestones/index.html",
       "/posts/spatial-durbin-lr-spillovers/index.html",
+      "/posts/spatial-and-ml-modeling/index.html",
       "/posts/project-proposal/index.html",
-      "/posts/welcome/index.html",
-      "/posts/data-wrangling-and-eda/index.html"
+      "/posts/data-wrangling-and-eda/index.html",
+      "/posts/welcome/index.html"
     ]
   }
 ]
