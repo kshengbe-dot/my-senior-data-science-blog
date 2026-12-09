@@ -2,6 +2,7 @@
   {
     "listing": "/index.html",
     "items": [
+      "/posts/capstone-milestones/index.html",
       "/posts/spatial-and-ml-modeling/index.html",
       "/posts/spatial-durbin-lr-spillovers/index.html",
       "/posts/project-proposal/index.html",

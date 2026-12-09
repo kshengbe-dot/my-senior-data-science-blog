@@ -4,7 +4,7 @@
     "href": "index.html",
     "title": "Shengbe Koker | Data Science Portfolio",
     "section": "",
-    "text": "Welcome to my senior capstone blog! I am Shengbe Mukeh Israel Koker, a senior Data Science student at Brigham Young University-Idaho. This site documents my end-to-end analytical pipelines, spatial modeling workflows, and machine learning models in real estate analytics.\n\n\n\n\n\n\n\n\n\n\n\n\nSpatial Mapping & Valuation Models: Moving Into Phase 2\n\n\n\nSenior Project\n\nSpatial Analysis\n\nMachine Learning\n\ntidymodels\n\nR\n\n\n\nUsing the free U.S. Census Bureau API and tidycensus for spatial housing analysis, interactive leaflet mapping, and tidymodels benchmarks.\n\n\n\nShengbe Koker\n\n\nDec 8, 2026\n\n\n\n\n\n\n\n\n\n\n\n\n\nSpatial Durbin vs. SAR & SEM: Likelihood-Ratio Nesting Tests and Spillover Impacts in R\n\n\n\nSenior Project\n\nSpatial Econometrics\n\nR\n\nTidymodels\n\nShiny\n\n\n\nMoving beyond non-spatial baselines to compare Spatial Lag (SAR), Spatial Error (SEM), and Spatial Durbin (SDM) models using likelihood-ratio nesting tests and LeSage & Pace…\n\n\n\nShengbe Koker\n\n\nDec 8, 2026\n\n\n\n\n\n\n\n\n\n\n\nSenior Project Proposal: Housing Market & Rental Price Analytics\n\n\n\nSenior Project\n\nProposal\n\nReal Estate Analytics\n\nMachine Learning\n\nR\n\n\n\nA comprehensive overview of my senior capstone project evaluating rental price drivers, spatial dynamics, and predictive valuation models.\n\n\n\nShengbe Koker\n\n\nSep 22, 2026\n\n\n\n\n\n\n\n\n\n\n\n\n\nWelcome to My Data Science Portfolio\n\n\n\nWelcome\n\nPortfolio\n\n\n\nAn introduction to my senior capstone journey, analytical goals, and upcoming real estate modeling projects.\n\n\n\nShengbe Koker\n\n\nSep 22, 2026\n\n\n\n\n\n\n\n\n\n\n\nData Wrangling & Exploratory Spatial Analysis: Regional Housing Dynamics\n\n\n\nData Wrangling\n\nEDA\n\nReal Estate Analytics\n\nR\n\nSpatial Analysis\n\n\n\nAn end-to-end computational workflow in R leveraging real estate metrics to evaluate valuation drivers, distribution skewness, and feature interactions.\n\n\n\nShengbe Koker\n\n\nSep 22, 2026\n\n\n\n\n\n\nNo matching items"
+    "text": "Welcome to my senior capstone blog! I am Shengbe Mukeh Israel Koker, a senior Data Science student at Brigham Young University-Idaho. This site documents my end-to-end analytical pipelines, spatial modeling workflows, and machine learning models in real estate analytics.\n\n\n\n\n\n\n\n\n\n\n\n\nCapstone Roadmap & Milestone Tracker\n\n\n\nSenior Project\n\nRoadmap\n\nMilestones\n\nSpatial Econometrics\n\n\n\nCurrent progress across the four capstone milestones: ACS pipeline architecture, exploratory spatial data analysis (LISA & Leaflet), spatial econometric modeling, and…\n\n\n\nShengbe Koker\n\n\nDec 8, 2026\n\n\n\n\n\n\n\n\n\n\n\nSpatial Mapping & Valuation Models: Moving Into Phase 2\n\n\n\nSenior Project\n\nSpatial Analysis\n\nMachine Learning\n\ntidymodels\n\nR\n\n\n\nUsing the free U.S. Census Bureau API and tidycensus for spatial housing analysis, interactive leaflet mapping, and tidymodels benchmarks.\n\n\n\nShengbe Koker\n\n\nDec 8, 2026\n\n\n\n\n\n\n\n\n\n\n\n\n\nSpatial Durbin vs. SAR & SEM: Likelihood-Ratio Nesting Tests and Spillover Impacts in R\n\n\n\nSenior Project\n\nSpatial Econometrics\n\nR\n\nTidymodels\n\nShiny\n\n\n\nMoving beyond non-spatial baselines to compare Spatial Lag (SAR), Spatial Error (SEM), and Spatial Durbin (SDM) models using likelihood-ratio nesting tests and LeSage & Pace…\n\n\n\nShengbe Koker\n\n\nDec 8, 2026\n\n\n\n\n\n\n\n\n\n\n\nSenior Project Proposal: Housing Market & Rental Price Analytics\n\n\n\nSenior Project\n\nProposal\n\nReal Estate Analytics\n\nMachine Learning\n\nR\n\n\n\nA comprehensive overview of my senior capstone project evaluating rental price drivers, spatial dynamics, and predictive valuation models.\n\n\n\nShengbe Koker\n\n\nSep 22, 2026\n\n\n\n\n\n\n\n\n\n\n\n\n\nWelcome to My Data Science Portfolio\n\n\n\nWelcome\n\nPortfolio\n\n\n\nAn introduction to my senior capstone journey, analytical goals, and upcoming real estate modeling projects.\n\n\n\nShengbe Koker\n\n\nSep 22, 2026\n\n\n\n\n\n\n\n\n\n\n\nData Wrangling & Exploratory Spatial Analysis: Regional Housing Dynamics\n\n\n\nData Wrangling\n\nEDA\n\nReal Estate Analytics\n\nR\n\nSpatial Analysis\n\n\n\nAn end-to-end computational workflow in R leveraging real estate metrics to evaluate valuation drivers, distribution skewness, and feature interactions.\n\n\n\nShengbe Koker\n\n\nSep 22, 2026\n\n\n\n\n\n\nNo matching items"
   },
   {
     "objectID": "posts/data-wrangling-and-eda/index.html",
@@ -56,13 +56,6 @@
     "text": "Welcome! I am Shengbe Mukeh Israel Koker.\nBuckle up for the ride! This blog showcases my data science projects, exploratory spatial analysis, and machine learning research applied to housing market valuation and rental price dynamics."
   },
   {
-    "objectID": "about.html",
-    "href": "about.html",
-    "title": "About Shengbe Koker",
-    "section": "",
-    "text": "I am a senior Data Science student at Brigham Young University-Idaho specializing in statistical modeling, machine learning, and spatial analytics.\n\nFocus Areas\n\nSpatial Econometrics: Integration of Census tract shapefiles (sf, tidycensus) with real estate listings.\nMachine Learning Pipelines: Benchmarking tree-based ensembles (ranger, xgboost) and regularized regression (tidymodels).\nInteractive Data Products: Quarto web publishing, reproducible R packages, and leaflet geospatial web applications."
-  },
-  {
     "objectID": "posts/project-proposal/index.html",
     "href": "posts/project-proposal/index.html",
     "title": "Senior Project Proposal: Housing Market & Rental Price Analytics",
@@ -110,6 +103,34 @@
     "title": "Senior Project Proposal: Housing Market & Rental Price Analytics",
     "section": "6. Project Roadmap & Milestones",
     "text": "6. Project Roadmap & Milestones\n\n\n\n\n\n\n\n\nMilestone\nTarget Scope\nStatus\n\n\n\n\nMilestone 1\nProject Proposal & Data Pipeline Architecture\nCompleted\n\n\nMilestone 2\nExploratory Spatial Data Analysis (EDA) & Map Rendering\nIn Progress\n\n\nMilestone 3\nFeature Engineering, Model Training, & Tuning\nUpcoming\n\n\nMilestone 4\nInteractive Dashboard Deployment & Final Report\nUpcoming"
+  },
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About Shengbe Koker",
+    "section": "",
+    "text": "I am a senior Data Science student at Brigham Young University-Idaho specializing in statistical modeling, machine learning, and spatial analytics.\n\nFocus Areas\n\nSpatial Econometrics: Integration of Census tract shapefiles (sf, tidycensus) with real estate listings.\nMachine Learning Pipelines: Benchmarking tree-based ensembles (ranger, xgboost) and regularized regression (tidymodels).\nInteractive Data Products: Quarto web publishing, reproducible R packages, and leaflet geospatial web applications."
+  },
+  {
+    "objectID": "posts/capstone-milestones/index.html",
+    "href": "posts/capstone-milestones/index.html",
+    "title": "Capstone Roadmap & Milestone Tracker",
+    "section": "",
+    "text": "Milestone\nTarget Scope\nStatus\nKey Deliverables\n\n\n\n\nMilestone 1\nProject Proposal & Data Pipeline Architecture\nCompleted\nACS 2020–2024 5-year ingestion (tidycensus), recipes preprocessing, and workflowsets / spatialreg architecture.\n\n\nMilestone 2\nExploratory Spatial Data Analysis (EDA) & Map Rendering\nCompleted\nInteractive leaflet county choropleth maps, Queen contiguity weights (spdep), Global & Local Moran’s \\(I\\) (LISA) clusters, ACS MOE overlays, and status diagnostics (app.R).\n\n\nMilestone 3\nFeature Engineering, Model Training, & Tuning\nIn Progress\nSpatial lag (\\(WX\\)) feature engineering, SAR / SDM (Durbin = TRUE) / SEM specification & LR.Sarlm() nesting tests, LeSage & Pace spillover impacts, spatial cross-validation, and hyperparameter tuning.\n\n\nMilestone 4\nInteractive Dashboard Deployment & Final Report\nUpcoming\nProduction Shiny deployment, cross-state validation benchmarks, and final Quarto capstone report."
+  },
+  {
+    "objectID": "posts/capstone-milestones/index.html#current-milestone-status",
+    "href": "posts/capstone-milestones/index.html#current-milestone-status",
+    "title": "Capstone Roadmap & Milestone Tracker",
+    "section": "",
+    "text": "Milestone\nTarget Scope\nStatus\nKey Deliverables\n\n\n\n\nMilestone 1\nProject Proposal & Data Pipeline Architecture\nCompleted\nACS 2020–2024 5-year ingestion (tidycensus), recipes preprocessing, and workflowsets / spatialreg architecture.\n\n\nMilestone 2\nExploratory Spatial Data Analysis (EDA) & Map Rendering\nCompleted\nInteractive leaflet county choropleth maps, Queen contiguity weights (spdep), Global & Local Moran’s \\(I\\) (LISA) clusters, ACS MOE overlays, and status diagnostics (app.R).\n\n\nMilestone 3\nFeature Engineering, Model Training, & Tuning\nIn Progress\nSpatial lag (\\(WX\\)) feature engineering, SAR / SDM (Durbin = TRUE) / SEM specification & LR.Sarlm() nesting tests, LeSage & Pace spillover impacts, spatial cross-validation, and hyperparameter tuning.\n\n\nMilestone 4\nInteractive Dashboard Deployment & Final Report\nUpcoming\nProduction Shiny deployment, cross-state validation benchmarks, and final Quarto capstone report."
+  },
+  {
+    "objectID": "posts/capstone-milestones/index.html#recent-progress-summary",
+    "href": "posts/capstone-milestones/index.html#recent-progress-summary",
+    "title": "Capstone Roadmap & Milestone Tracker",
+    "section": "Recent Progress Summary",
+    "text": "Recent Progress Summary\n\nMilestone 2 Wrap-Up (app.R): Unified the Leaflet color and legend builder (build_leaflet_style()), added pure observed rent EDA mode alongside ACS Margin of Error (median_rentM) overlays, added live LISA cluster county counts/shares, and verified Moran scatterplot rendering across states.\nTransition to Milestone 3: Implemented baseline spatial econometric specifications (lagsarlm, errorsarlm, and Spatial Durbin Durbin = TRUE), Rao’s score LM tests (spdep::lm.RStests()), likelihood-ratio nesting tests (spatialreg::LR.Sarlm()), and Monte Carlo spillover impact decompositions (spatialreg::impacts()), documented in the companion post (Spatial Durbin vs. SAR & SEM: Likelihood-Ratio Nesting Tests and Spillover Impacts in R)."
   },
   {
     "objectID": "posts/spatial-and-ml-modeling/index.html",
