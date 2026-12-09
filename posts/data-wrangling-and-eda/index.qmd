@@ -4,6 +4,7 @@ description: "An end-to-end computational workflow in R leveraging real estate m
 author: "Shengbe Koker"
 date: "2026-09-22"
 categories: [Data Wrangling, EDA, Real Estate Analytics, R, Spatial Analysis]
+image: ../../profile.jpg
 ---
 
 ::: {.callout-note}

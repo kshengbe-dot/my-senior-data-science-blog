@@ -1,0 +1,52 @@
+/* Premium Portfolio Styling for Quarto Website */
+.quarto-title-banner {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.quarto-title-banner .title,
+.quarto-title-banner .subtitle,
+.quarto-title-banner .quarto-categories .quarto-category {
+  color: #ffffff !important;
+}
+
+.quarto-grid-item.card {
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.quarto-grid-item.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.11);
+  border-color: #93c5fd;
+}
+
+.quarto-grid-item.card .card-img-top,
+.quarto-grid-item.card .listing-img-container img {
+  height: 190px;
+  object-fit: cover;
+  background: linear-gradient(135deg, #1e3a8a, #0f766e);
+}
+
+.quarto-grid-item .card-title {
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #0f172a;
+}
+
+.quarto-grid-item .listing-categories .listing-category {
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.22rem 0.65rem;
+}
+
+.callout {
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+}

@@ -1,0 +1,253 @@
+:root {
+  --bbw-black: #05080f;
+  --bbw-surface: #0b1221;
+  --bbw-elevated: #111c33;
+  --bbw-white: #ffffff;
+  --bbw-silver: #cbd5e1;
+  --bbw-blue: #3b82f6;
+  --bbw-blue-bright: #60a5fa;
+  --bbw-blue-deep: #1d4ed8;
+  --bbw-border: rgba(59, 130, 246, 0.42);
+}
+
+@keyframes bbwGridFlow {
+  0% { background-position: 0 0, 0 0; }
+  100% { background-position: 48px 48px, -48px 48px; }
+}
+
+@keyframes bbwCardIn {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes bbwBlueGlow {
+  0%, 100% { box-shadow: 0 0 14px rgba(59, 130, 246, 0.25); }
+  50% { box-shadow: 0 0 24px rgba(96, 165, 250, 0.45); }
+}
+
+@keyframes bbwBarFlow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+body,
+.container-fluid,
+.bslib-page-fluid {
+  background-color: var(--bbw-black) !important;
+  background-image:
+    linear-gradient(to right, rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: bbwGridFlow 16s linear infinite;
+  color: var(--bbw-white) !important;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+.bbw-shell {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 2.5rem;
+}
+
+.bbw-banner {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(125deg, #05080f 0%, #0f1f42 55%, #1d4ed8 100%);
+  color: var(--bbw-white) !important;
+  border: 1px solid var(--bbw-blue-bright);
+  border-radius: 16px;
+  padding: 1.15rem 1.35rem;
+  margin-bottom: 1rem;
+  animation: bbwBlueGlow 4.5s ease-in-out infinite;
+}
+
+.bbw-banner::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #1d4ed8, #60a5fa, #ffffff, #3b82f6, #1d4ed8);
+  background-size: 200% 100%;
+  animation: bbwBarFlow 3.5s linear infinite;
+}
+
+.bbw-banner-sub {
+  color: #e2e8f0 !important;
+  font-size: 0.88rem;
+}
+
+.bbw-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.bbw-kpi {
+  background: var(--bbw-surface);
+  border: 1px solid var(--bbw-border);
+  border-radius: 12px;
+  padding: 0.72rem 0.9rem;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.bbw-kpi:hover {
+  transform: translateY(-2px);
+  border-color: var(--bbw-white);
+}
+
+.bbw-kpi-lbl {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--bbw-blue-bright) !important;
+  font-weight: 700;
+}
+
+.bbw-kpi-val {
+  font-size: 1.06rem;
+  font-weight: 800;
+  color: var(--bbw-white) !important;
+  margin-top: 0.12rem;
+}
+
+.bbw-panel {
+  background: var(--bbw-surface) !important;
+  color: var(--bbw-white) !important;
+  border: 1px solid var(--bbw-border);
+  border-radius: 15px;
+  padding: 1rem 1.15rem;
+  margin-bottom: 1rem;
+}
+
+.bbw-panel label,
+.bbw-panel .form-label,
+.bbw-panel .control-label,
+.bbw-panel .checkbox span {
+  color: var(--bbw-white) !important;
+  font-weight: 700;
+}
+
+.bbw-panel input,
+.bbw-panel select,
+.bbw-panel .form-control,
+.bbw-panel .form-select {
+  background-color: var(--bbw-black) !important;
+  color: var(--bbw-white) !important;
+  border-color: var(--bbw-border) !important;
+}
+
+.bbw-card {
+  background: linear-gradient(145deg, var(--bbw-elevated), var(--bbw-surface)) !important;
+  color: var(--bbw-white) !important;
+  border: 1px solid var(--bbw-border);
+  border-left: 4px solid var(--bbw-blue);
+  border-radius: 14px;
+  padding: 0.95rem 1.1rem;
+  margin-bottom: 0.8rem;
+  animation: bbwCardIn 0.3s ease both;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.bbw-card h1,
+.bbw-card h2,
+.bbw-card h3,
+.bbw-card h4,
+.bbw-card h5,
+.bbw-card h6,
+.bbw-card p,
+.bbw-card div,
+.bbw-card span,
+.bbw-panel h1,
+.bbw-panel h2,
+.bbw-panel h3,
+.bbw-panel h4,
+.bbw-panel h5,
+.bbw-panel h6,
+.bbw-panel p,
+.bbw-panel div,
+.bbw-panel span,
+.bbw-panel strong {
+  color: var(--bbw-white) !important;
+}
+
+.bbw-card:hover {
+  transform: translateX(3px);
+  border-color: var(--bbw-white);
+}
+
+.bbw-card.is-pinned {
+  background: var(--bbw-elevated) !important;
+  border-color: var(--bbw-white);
+  border-left: 5px solid var(--bbw-blue-bright);
+  animation: bbwCardIn 0.3s ease both, bbwBlueGlow 4s ease-in-out infinite;
+}
+
+.bbw-price {
+  font-size: 1.24rem;
+  font-weight: 800;
+  color: var(--bbw-blue-bright) !important;
+}
+
+.bbw-pill-match {
+  background: rgba(59, 130, 246, 0.25) !important;
+  color: var(--bbw-white) !important;
+  border: 1px solid var(--bbw-blue-bright);
+  font-weight: 700;
+  font-size: 0.73rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+.bbw-pill-src {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: var(--bbw-white) !important;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  font-weight: 700;
+  font-size: 0.72rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+.bbw-advisor {
+  background: var(--bbw-elevated) !important;
+  border: 1px solid var(--bbw-border);
+  border-left: 4px solid var(--bbw-blue-bright);
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.88rem;
+  color: var(--bbw-white) !important;
+}
+
+.btn-bbw-blue {
+  background-color: var(--bbw-blue-deep) !important;
+  border-color: var(--bbw-blue-bright) !important;
+  color: var(--bbw-white) !important;
+  font-weight: 600;
+}
+
+.btn-bbw-blue:hover {
+  background-color: var(--bbw-blue) !important;
+  color: var(--bbw-white) !important;
+}
+
+.btn-bbw-white {
+  background-color: var(--bbw-white) !important;
+  border-color: var(--bbw-white) !important;
+  color: var(--bbw-black) !important;
+  font-weight: 700;
+}
+
+.btn-bbw-outline {
+  background-color: var(--bbw-black) !important;
+  border-color: var(--bbw-blue-bright) !important;
+  color: var(--bbw-white) !important;
+  font-weight: 600;
+}
+
+.btn-bbw-outline:hover {
+  background-color: var(--bbw-blue-deep) !important;
+  color: var(--bbw-white) !important;
+}

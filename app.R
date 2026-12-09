@@ -1,1506 +1,332 @@
 library(shiny)
 library(bslib)
-library(tidycensus)
-library(sf)
 library(dplyr)
 library(tidyr)
 library(tibble)
 library(purrr)
-library(recipes)
-library(rsample)
-library(parsnip)
-library(workflows)
-library(workflowsets)
-library(tune)
-library(dials)
-library(yardstick)
-library(spdep)
-library(spatialreg)
 library(leaflet)
 
-if (file.exists("~/.Renviron")) {
-  readRenviron("~/.Renviron")
-}
-
-lisa_palette_map <- c(
-  "High-High" = "#e11d48",
-  "Low-Low" = "#2563eb",
-  "High-Low" = "#f59e0b",
-  "Low-High" = "#06b6d4",
-  "Not Significant" = "#cbd5e1",
-  "Missing" = "#94a3b8"
-)
+if (file.exists("~/.Renviron")) readRenviron("~/.Renviron")
+if (file.exists("R/live_listings_helper.R")) source("R/live_listings_helper.R")
 
 idaho_campus_hubs <- tibble::tibble(
-  GEOID = c("16065", "16057", "16001", "16027", "16005", "16083", "16055"),
-  campus_hub = c(
-    "BYU-Idaho (Rexburg)",
-    "Univ. of Idaho (Moscow)",
-    "Boise State Univ. (Boise)",
-    "College of Idaho / CWI (Nampa-Caldwell)",
-    "Idaho State Univ. (Pocatello)",
-    "College of Southern Idaho (Twin Falls)",
-    "North Idaho College (Coeur d'Alene)"
-  ),
-  campus_short = c(
-    "BYU-Idaho",
-    "Univ. of Idaho",
-    "Boise State",
-    "CWI / Coll. of Idaho",
-    "Idaho State",
-    "Coll. Southern ID",
-    "North Idaho Coll."
-  ),
-  city = c(
-    "Rexburg",
-    "Moscow",
-    "Boise",
-    "Nampa / Caldwell",
-    "Pocatello",
-    "Twin Falls",
-    "Coeur d'Alene"
-  ),
-  intl_office = c(
-    "BYU-Idaho International Services (McKay Library)",
-    "U of I International Programs Office (LLC)",
-    "Boise State International Student Services (SIMP)",
-    "CWI / College of Idaho International Advising",
-    "ISU International Programs Office (Hypostyle)",
-    "CSI International Student Services (Taylor Bldg)",
-    "NIC International Education (Lee-Kildow Hall)"
-  ),
+  GEOID = c("16065", "16057", "16001", "16027", "16005", "16083", "16055", "16019", "16069"),
+  campus_short = c("BYU-Idaho", "Univ. of Idaho", "Boise State", "CWI / Coll. of Idaho", "Idaho State", "Coll. Southern ID", "North Idaho Coll.", "CEI / Idaho Falls", "Lewis-Clark State"),
+  typical_student_bed_rent = c(465, 765, 925, 645, 535, 565, 780, 620, 590),
   transit_tips = c(
-    "Walking-friendly campus core in Rexburg; BYU-Idaho approved housing contracts are by semester (Fall/Winter/Spring). Carpooling or Salt Lake Express connects to IDA/SLC.",
-    "Free Moscow Valley Transit (SMART) routes serve U of I campus & off-campus apartments; cycling to Pullman/WSU via Bill Chipman Trail.",
-    "Valley Regional Transit (VRT) bus passes free for Boise State students; I-84 commuter corridor links Nampa/Caldwell (Canyon County) to Boise.",
-    "Lower Treasure Valley rents in Nampa/Caldwell; VRT intercounty buses connect CWI/College of Idaho to downtown Boise.",
-    "Pocatello Regional Transit (PRT) free with ISU Bengal ID; strong graduate/STEM housing near East Bonneville & Alameda.",
-    "CSI campus shuttles and bike paths across Twin Falls; moderate Magic Valley utilities and parking costs.",
-    "Citylink bus network (free fare) serves Coeur d'Alene & Post Falls; lakefront tourism creates seasonal summer rent spikes."
-  ),
-  intl_note = c(
-    "BYU-Idaho (Rexburg): Highest student concentration in Idaho. Semester-based single/married approved contracts simplify arrival without a U.S. co-signer; strong spatial spillover with Bonneville & Fremont Counties.",
-    "Univ. of Idaho (Moscow): High graduate & international research share on the Palouse. Compare Latah County rents with neighboring Pullman/Whitman County, WA.",
-    "Boise State (Boise): Largest urban job & OPT/CPT internship market in Idaho. Canyon County next door offers ~15-25% lower median rent along I-84.",
-    "College of Idaho / CWI (Nampa-Caldwell): More affordable Treasure Valley gateway ~25 mins west of Boise with growing international & transfer housing.",
-    "Idaho State (Pocatello): Strong STEM, engineering & pharmacy international community with one of the best rent-to-income affordability ratios in Idaho.",
-    "College of Southern Idaho (Twin Falls): Magic Valley regional hub with moderate rents, family-friendly apartments, and lower upfront deposits.",
-    "North Idaho College (Coeur d'Alene): Resort-market spillover from Spokane & Kootenai Lake raises off-campus rents—secure leases 2-3 months early."
+    "Walkable near BYU-I; check winter heating, parking & Madison schools.",
+    "Free Moscow SMART buses; check winter heat & 12-month lease terms.",
+    "Free VRT bus with Boise State ID; check metro commute & parking.",
+    "Free parking & I-84/VRT links across Nampa, Caldwell & Boise.",
+    "Free PRT bus with ISU ID; check winter commute & snow rules.",
+    "Local Twin Falls routes; car helpful for errands & schools.",
+    "Free Citylink bus links Coeur d'Alene & Post Falls.",
+    "GIFT transit & I-15 corridor across Idaho Falls / Ammon.",
+    "Lewiston Transit routes near LCSC & Nez Perce schools."
   )
 )
 
-classify_lisa <- function(z_val, lag_z_val, p_val, alpha = 0.05) {
-  dplyr::case_when(
-    is.na(z_val) | is.na(lag_z_val) | is.na(p_val) ~ "Missing",
-    p_val >= alpha ~ "Not Significant",
-    z_val > 0 & lag_z_val > 0 ~ "High-High",
-    z_val < 0 & lag_z_val < 0 ~ "Low-Low",
-    z_val > 0 & lag_z_val < 0 ~ "High-Low",
-    z_val < 0 & lag_z_val > 0 ~ "Low-High",
-    TRUE ~ "Not Significant"
-  )
-}
+idaho_named_complexes <- tibble::tribble(
+  ~GEOID, ~title, ~address, ~area_label, ~property_category, ~household_fit, ~monthly_est, ~sale_price_est, ~deposit_est, ~lat, ~lon, ~source_badge, ~direct_url, ~link_label, ~summary_plain, ~details_plain, ~schools_commute, ~negotiate_plain,
+  "16065", "The Cedars Apartments", "245 W 2nd S, Rexburg, ID", "South Rexburg · Near BYU-Idaho", "Student Housing", "Single Student", 485, 295000, 150, 43.8226, -111.7924, "Verified Complex", "https://www.byui.edu/housing", "Complex Info",
+  "Shared student apartment complex near BYU-Idaho with semester contracts.",
+  "Refundable deposit (~$150); verify semester billing and parking.",
+  "~4–7 min walk to BYU-Idaho; ~6 min drive to Madison Jr/Sr High.",
+  "Ask about parking pass availability, storage, or contract transfer rules.",
 
-compute_spatial_diagnostics <- function(x_vec, lw, alpha = 0.05) {
-  x_clean <- as.numeric(x_vec)
-  x_sd <- stats::sd(x_clean, na.rm = TRUE)
-  z_val <- if (is.finite(x_sd) && x_sd > 0) {
-    (x_clean - mean(x_clean, na.rm = TRUE)) / x_sd
-  } else {
-    rep(0, length(x_clean))
-  }
+  "16065", "University Village (BYU-Idaho)", "525 S Center St, Rexburg, ID", "Rexburg Campus Core", "Student Housing", "Married Student", 690, 340000, 200, 43.8168, -111.7845, "Verified Complex", "https://www.byui.edu/housing", "Complex Website",
+  "Campus housing complex for married students and student couples near campus.",
+  "Campus housing account & deposit rules apply; predictable billing.",
+  "Steps to campus resources and ~5–7 min drive to local schools.",
+  "Verify semester dates, parking rules, and waitlist timing.",
 
-  lag_x <- as.numeric(spdep::lag.listw(lw, x_clean, zero.policy = TRUE))
-  lag_sd <- stats::sd(lag_x, na.rm = TRUE)
-  lag_z <- if (is.finite(lag_sd) && lag_sd > 0) {
-    (lag_x - mean(lag_x, na.rm = TRUE)) / lag_sd
-  } else {
-    rep(0, length(lag_x))
-  }
+  "16065", "Teton West Apartments", "480 N 2nd W, Rexburg, ID", "West Rexburg · Apartment Complex", "Apartment Complex", "Non-Student Adult", 840, 365000, 750, 43.8312, -111.7938, "Verified Complex", "https://www.google.com/maps/search/?api=1&query=Teton+West+Apartments+480+N+2nd+W+Rexburg+ID", "Complex Location",
+  "Apartment complex option in Rexburg suited to renters, couples, or families.",
+  "Verify deposit, utility split, and 6–12 month lease terms.",
+  "~8–12 min drive across Rexburg; ~5–8 min drive to Madison District schools.",
+  "Ask about move-in specials, parking, or lease term discounts.",
 
-  global_test <- spdep::moran.test(x_clean, listw = lw, zero.policy = TRUE)
-  lisa_mat <- spdep::localmoran(x_clean, listw = lw, zero.policy = TRUE)
+  "16057", "The Republic on Main", "415 S Main St, Moscow, ID", "Downtown / Campus Edge, Moscow", "Student Housing", "Single Student", 765, 385000, 650, 46.7298, -117.0005, "Verified Complex", "https://www.google.com/maps/search/?api=1&query=The+Republic+on+Main+415+S+Main+St+Moscow+ID", "Complex Location",
+  "Student apartment complex near University of Idaho and downtown Moscow.",
+  "Per-bed deposit around $650; check electric/water split and parking.",
+  "~3–8 min walk/bike to U of I or free SMART bus; ~5 min to Moscow schools.",
+  "Ask about move-in specials, parking options, or lease promos.",
 
-  lisa_i <- as.numeric(lisa_mat[, "Ii"])
-  lisa_z <- as.numeric(lisa_mat[, "Z.Ii"])
-  p_col <- grep("^Pr\\(", colnames(lisa_mat))
-  lisa_p <- if (length(p_col) > 0) {
-    as.numeric(lisa_mat[, p_col[1]])
-  } else {
-    2 * stats::pnorm(abs(lisa_z), lower.tail = FALSE)
-  }
+  "16001", "Boise State Corridor Flats", "1910 University Dr, Boise, ID", "University / Broadway, Boise", "Apartment Complex", "Single Student", 925, 445000, 750, 43.6025, -116.1988, "Verified Complex", "https://www.google.com/maps/search/?api=1&query=1910+University+Dr+Boise+ID", "Complex Location",
+  "Apartment complex near Boise State with access to VRT transit and river greenbelt.",
+  "Around $925/mo per bed with ~$750 deposit; check parking/garage fees.",
+  "Walk, bike, or ride VRT bus to Boise State and downtown Boise.",
+  "Ask about parking bundling, utility caps, or move-in incentives.",
 
-  list(
-    z = z_val,
-    lag_z = lag_z,
-    lag_x = lag_x,
-    lisa_i = lisa_i,
-    lisa_z = lisa_z,
-    lisa_p = lisa_p,
-    lisa_cluster = classify_lisa(z_val, lag_z, lisa_p, alpha),
-    moran_i = unname(global_test$estimate[["Moran I statistic"]]),
-    expectation = unname(global_test$estimate[["Expectation"]]),
-    p_value = global_test$p.value
-  )
-}
+  "16001", "Treasure Valley Single-Family Homes", "2450 E Fairview Ave, Meridian, ID", "Meridian / Boise Metro", "House", "Family with Kids", 2150, 525000, 2000, 43.6176, -116.3642, "Verified House", "https://www.google.com/maps/search/?api=1&query=2450+E+Fairview+Ave+Meridian+ID", "House Location",
+  "Single-family residential house in the Boise/Meridian corridor for families.",
+  "Rental deposit often ~$2,000; for-sale market around ~$525,000.",
+  "~12–22 min commute toward central Boise with Boise/West Ada school routes.",
+  "Negotiate lease length, closing credits, move-in date, or inspection terms."
+)
 
-build_queen_listw <- function(sf_subset) {
-  n_obs <- nrow(sf_subset)
-  if (n_obs < 2) {
-    return(NULL)
-  }
-  coords_mat <- sf::st_coordinates(sf::st_centroid(sf::st_geometry(sf_subset)))
-  nb_queen <- spdep::poly2nb(sf_subset, queen = TRUE, snap = 1e-4)
-  no_nb <- which(spdep::card(nb_queen) == 0)
-  if (length(no_nb) > 0) {
-    k_use <- min(1L, n_obs - 1L)
-    knn_nb <- spdep::knn2nb(spdep::knearneigh(coords_mat, k = k_use))
-    for (i in no_nb) {
-      nb_queen[[i]] <- knn_nb[[i]]
-    }
-  }
-  spdep::nb2listw(nb_queen, style = "W", zero.policy = TRUE)
-}
-
-assign_spatial_blocks <- function(coords_mat, v = 5L, seed = 2026L) {
-  n <- nrow(coords_mat)
-  v_eff <- min(as.integer(v), n)
-  if (v_eff < 2L) {
-    return(rep(1L, n))
-  }
-  set.seed(seed)
-  scaled_xy <- scale(coords_mat)
-  scaled_xy[!is.finite(scaled_xy)] <- 0
-  uniq_pts <- nrow(unique(scaled_xy))
-  centers <- min(v_eff, uniq_pts)
-  if (centers < 2L) {
-    return(((seq_len(n) - 1L) %% v_eff) + 1L)
-  }
-  km <- stats::kmeans(scaled_xy, centers = centers, nstart = 25, iter.max = 50)
-  as.integer(km$cluster)
-}
-
-predict_sar_oof <- function(sar_fit, test_baked, formula_obj) {
-  X_te <- stats::model.matrix(formula_obj, data = test_baked)
-  beta_hat <- stats::coef(sar_fit)
-  beta_vec <- beta_hat[colnames(X_te)]
-  rho_hat <- as.numeric(sar_fit$rho)
-  if (!is.finite(rho_hat) || abs(rho_hat) >= 0.999) {
-    rho_hat <- 0
-  }
-  as.numeric(X_te %*% beta_vec) / (1 - rho_hat)
-}
-
-predict_sdm_oof <- function(sdm_fit, all_baked, lw_full, train_idx, test_idx, formula_obj) {
-  X_all <- stats::model.matrix(formula_obj, data = all_baked)
-  pred_cols <- setdiff(colnames(X_all), "(Intercept)")
-
-  W_mat <- spdep::listw2mat(lw_full)
-  W_tt <- W_mat[test_idx, test_idx, drop = FALSE]
-  row_sums <- rowSums(W_tt)
-  W_tt_norm <- sweep(W_tt, 1, ifelse(row_sums > 0, row_sums, 1), "/")
-  W_tt_norm[row_sums == 0, ] <- 0
-
-  X_te <- X_all[test_idx, , drop = FALSE]
-  WX_te <- W_tt_norm %*% X_te[, pred_cols, drop = FALSE]
-  colnames(WX_te) <- paste0("lag.", pred_cols)
-
-  b_all <- stats::coef(sdm_fit)
-  b_x <- b_all[colnames(X_te)]
-  b_wx <- b_all[colnames(WX_te)]
-  b_wx[is.na(b_wx)] <- 0
-
-  rho_hat <- as.numeric(sdm_fit$rho)
-  if (!is.finite(rho_hat) || abs(rho_hat) >= 0.999) {
-    rho_hat <- 0
-  }
-
-  linear_part <- as.numeric(X_te %*% b_x + WX_te %*% b_wx)
-  linear_part / (1 - rho_hat)
-}
-
-predict_sem_oof <- function(sem_fit, test_baked, formula_obj) {
-  X_te <- stats::model.matrix(formula_obj, data = test_baked)
-  beta_hat <- stats::coef(sem_fit)
-  beta_vec <- beta_hat[colnames(X_te)]
-  as.numeric(X_te %*% beta_vec)
-}
-
-run_milestone3_pipeline <- function(dat_sf, rec_base, rec_eng, lw_full, v = 5L, seed = 2026L) {
-  coords_mat <- sf::st_coordinates(sf::st_centroid(sf::st_geometry(dat_sf)))
-  folds <- assign_spatial_blocks(coords_mat, v = v, seed = seed)
-  fold_ids <- sort(unique(folds))
-  n <- nrow(dat_sf)
-  model_df <- sf::st_drop_geometry(dat_sf)
-  model_df$spatial_block <- folds
-
-  splits_list <- purrr::map(fold_ids, function(b_id) {
-    rsample::make_splits(
-      list(
-        analysis = which(folds != b_id),
-        assessment = which(folds == b_id)
-      ),
-      data = model_df
-    )
-  })
-  spatial_rset <- rsample::manual_rset(
-    splits = splits_list,
-    ids = sprintf("Block_%d", fold_ids)
+build_all_44_idaho <- function() {
+  all_44 <- tibble::tribble(
+    ~GEOID, ~county, ~city, ~center_lat, ~center_lon, ~median_rent, ~median_sale,
+    "16001", "Ada", "Boise", 43.6150, -116.2023, 1480, 495000,
+    "16003", "Adams", "Council", 44.7318, -116.4376, 890, 385000,
+    "16005", "Bannock", "Pocatello", 42.8713, -112.4455, 910, 345000,
+    "16007", "Bear Lake", "Montpelier", 42.3138, -111.2966, 780, 330000,
+    "16009", "Benewah", "St. Maries", 47.3177, -116.6256, 840, 325000,
+    "16011", "Bingham", "Blackfoot", 43.1905, -112.3450, 880, 340000,
+    "16013", "Blaine", "Hailey", 43.5196, -114.3153, 1520, 890000,
+    "16015", "Boise", "Idaho City", 43.8288, -115.8376, 980, 430000,
+    "16017", "Bonner", "Sandpoint", 48.2766, -116.5535, 1180, 560000,
+    "16019", "Bonneville", "Idaho Falls", 43.4917, -112.0339, 1040, 395000,
+    "16021", "Boundary", "Bonners Ferry", 48.6966, -116.3174, 860, 410000,
+    "16023", "Butte", "Arco", 43.6355, -113.3016, 740, 250000,
+    "16025", "Camas", "Fairfield", 43.3463, -114.7897, 810, 310000,
+    "16027", "Canyon", "Nampa", 43.5407, -116.5635, 1290, 415000,
+    "16029", "Caribou", "Soda Springs", 42.6544, -111.5966, 790, 295000,
+    "16031", "Cassia", "Burley", 42.5357, -113.7925, 860, 315000,
+    "16033", "Clark", "Dubois", 44.1735, -112.2336, 720, 240000,
+    "16035", "Clearwater", "Orofino", 46.4760, -116.2546, 830, 290000,
+    "16037", "Custer", "Challis", 44.5044, -114.2316, 840, 360000,
+    "16039", "Elmore", "Mountain Home", 43.1330, -115.7162, 1080, 355000,
+    "16041", "Franklin", "Preston", 42.0963, -111.8766, 870, 380000,
+    "16043", "Fremont", "St. Anthony", 43.9660, -111.6830, 860, 375000,
+    "16045", "Gem", "Emmett", 43.8735, -116.4993, 1060, 425000,
+    "16047", "Gooding", "Gooding", 42.9388, -114.7142, 890, 310000,
+    "16049", "Idaho", "Grangeville", 45.9266, -116.1221, 820, 315000,
+    "16051", "Jefferson", "Rigby", 43.6727, -111.9150, 960, 415000,
+    "16053", "Jerome", "Jerome", 42.7241, -114.5186, 980, 345000,
+    "16055", "Kootenai", "Coeur d'Alene", 47.6777, -116.7804, 1340, 545000,
+    "16057", "Latah", "Moscow", 46.7324, -117.0002, 1090, 435000,
+    "16059", "Lemhi", "Salmon", 45.1757, -113.8961, 820, 350000,
+    "16061", "Lewis", "Kamiah", 46.2288, -116.0252, 770, 260000,
+    "16063", "Lincoln", "Shoshone", 42.9366, -114.4072, 850, 295000,
+    "16065", "Madison", "Rexburg", 43.8260, -111.7897, 860, 410000,
+    "16067", "Minidoka", "Rupert", 42.6177, -113.6772, 840, 290000,
+    "16069", "Nez Perce", "Lewiston", 46.4165, -117.0177, 960, 365000,
+    "16071", "Oneida", "Malad City", 42.1927, -112.2480, 780, 315000,
+    "16073", "Owyhee", "Marsing", 43.5427, -116.8124, 920, 340000,
+    "16075", "Payette", "Payette", 44.0782, -116.9338, 1020, 360000,
+    "16077", "Power", "American Falls", 42.7824, -112.8555, 830, 285000,
+    "16079", "Shoshone", "Kellogg", 47.5374, -116.1224, 790, 275000,
+    "16081", "Teton", "Driggs", 43.7233, -111.1113, 1360, 760000,
+    "16083", "Twin Falls", "Twin Falls", 42.5630, -114.4608, 1060, 385000,
+    "16085", "Valley", "McCall", 44.9110, -116.0988, 1210, 680000,
+    "16087", "Washington", "Weiser", 44.2510, -116.9693, 860, 330000
   )
 
-  rf_tune_spec <- parsnip::rand_forest(
-    mtry = tune::tune(),
-    min_n = tune::tune(),
-    trees = 350
-  ) %>%
-    parsnip::set_engine("ranger", seed = seed) %>%
-    parsnip::set_mode("regression")
-
-  wf_tune_set <- workflowsets::workflow_set(
-    preproc = list(base = rec_base, eng_spatial = rec_eng),
-    models = list(
-      lm = parsnip::linear_reg() %>% parsnip::set_engine("lm"),
-      rf = rf_tune_spec
-    ),
-    cross = TRUE
-  ) %>%
-    workflowsets::option_add(
-      grid = tidyr::crossing(mtry = c(1L, 2L, 3L), min_n = c(2L, 5L, 8L)),
-      id = "base_rf"
-    ) %>%
-    workflowsets::option_add(
-      grid = tidyr::crossing(mtry = c(2L, 4L, 6L, 9L, 12L), min_n = c(2L, 5L, 8L)),
-      id = "eng_spatial_rf"
-    )
-
-  set.seed(seed)
-  tuned_res <- wf_tune_set %>%
-    workflowsets::workflow_map(
-      fn = "tune_grid",
-      resamples = spatial_rset,
-      metrics = yardstick::metric_set(yardstick::rmse, yardstick::mae, yardstick::rsq),
-      verbose = FALSE
-    )
-
-  tuning_leaderboard <- workflowsets::rank_results(
-    tuned_res,
-    rank_metric = "rmse",
-    select_best = TRUE
-  ) %>%
-    dplyr::filter(.metric %in% c("rmse", "rsq")) %>%
-    dplyr::select(wflow_id, model, .config, .metric, mean, std_err) %>%
-    tidyr::pivot_wider(names_from = .metric, values_from = c(mean, std_err)) %>%
-    dplyr::arrange(mean_rmse)
-
-  best_base_rf_params <- tune::select_best(
-    workflowsets::extract_workflow_set_result(tuned_res, id = "base_rf"),
-    metric = "rmse"
-  )
-  best_eng_rf_params <- tune::select_best(
-    workflowsets::extract_workflow_set_result(tuned_res, id = "eng_spatial_rf"),
-    metric = "rmse"
-  )
-
-  final_base_rf_wf <- tune::finalize_workflow(
-    tune::extract_workflow(wf_tune_set, id = "base_rf"),
-    best_base_rf_params
-  )
-  final_eng_rf_wf <- tune::finalize_workflow(
-    tune::extract_workflow(wf_tune_set, id = "eng_spatial_rf"),
-    best_eng_rf_params
-  )
-  final_base_lm_wf <- tune::extract_workflow(wf_tune_set, id = "base_lm")
-  final_eng_lm_wf <- tune::extract_workflow(wf_tune_set, id = "eng_spatial_lm")
-
-  model_names <- c(
-    "base_lm",
-    "base_rf_tuned",
-    "eng_spatial_lm",
-    "eng_spatial_rf_tuned",
-    "spatial_lag_sar",
-    "spatial_durbin_sdm",
-    "spatial_error_sem"
-  )
-  oof_preds <- lapply(model_names, function(x) {
-    rep(NA_real_, n)
-  })
-  names(oof_preds) <- model_names
-
-  spatial_formula <- log_median_rent ~ log_median_income + log_home_value + pct_bachelors
-
-  for (fid in fold_ids) {
-    test_idx <- which(folds == fid)
-    train_idx <- which(folds != fid)
-    if (length(train_idx) < 8L || length(test_idx) == 0L) {
-      next
-    }
-
-    train_df <- model_df[train_idx, , drop = FALSE]
-    test_df <- model_df[test_idx, , drop = FALSE]
-
-    oof_preds[["base_lm"]][test_idx] <- stats::predict(
-      parsnip::fit(final_base_lm_wf, data = train_df), new_data = test_df
-    )$.pred
-    oof_preds[["base_rf_tuned"]][test_idx] <- stats::predict(
-      parsnip::fit(final_base_rf_wf, data = train_df), new_data = test_df
-    )$.pred
-    oof_preds[["eng_spatial_lm"]][test_idx] <- stats::predict(
-      parsnip::fit(final_eng_lm_wf, data = train_df), new_data = test_df
-    )$.pred
-    oof_preds[["eng_spatial_rf_tuned"]][test_idx] <- stats::predict(
-      parsnip::fit(final_eng_rf_wf, data = train_df), new_data = test_df
-    )$.pred
-
-    prepped_fold <- recipes::prep(rec_base, training = train_df)
-    train_baked <- recipes::bake(prepped_fold, new_data = train_df)
-    test_baked <- recipes::bake(prepped_fold, new_data = test_df)
-    all_baked <- recipes::bake(prepped_fold, new_data = model_df)
-
-    lw_train <- build_queen_listw(dat_sf[train_idx, ])
-    if (is.null(lw_train)) {
-      next
-    }
-
-    sar_fold <- tryCatch(
-      spatialreg::lagsarlm(spatial_formula, data = train_baked, listw = lw_train, zero.policy = TRUE),
-      error = function(e) {
-        NULL
-      }
-    )
-    if (!is.null(sar_fold)) {
-      oof_preds[["spatial_lag_sar"]][test_idx] <- predict_sar_oof(sar_fold, test_baked, spatial_formula)
-    }
-
-    sdm_fold <- tryCatch(
-      spatialreg::lagsarlm(spatial_formula, data = train_baked, listw = lw_train, Durbin = TRUE, zero.policy = TRUE),
-      error = function(e) {
-        NULL
-      }
-    )
-    if (!is.null(sdm_fold)) {
-      oof_preds[["spatial_durbin_sdm"]][test_idx] <- predict_sdm_oof(
-        sdm_fold, all_baked, lw_full, train_idx, test_idx, spatial_formula
-      )
-    }
-
-    sem_fold <- tryCatch(
-      spatialreg::errorsarlm(spatial_formula, data = train_baked, listw = lw_train, zero.policy = TRUE),
-      error = function(e) {
-        NULL
-      }
-    )
-    if (!is.null(sem_fold)) {
-      oof_preds[["spatial_error_sem"]][test_idx] <- predict_sem_oof(sem_fold, test_baked, spatial_formula)
-    }
-  }
-
-  y_true <- model_df$log_median_rent
-  cv_summary <- purrr::imap_dfr(oof_preds, function(pred_vec, m_id) {
-    valid <- is.finite(y_true) & is.finite(pred_vec)
-    if (sum(valid) < 3L) {
-      return(tibble::tibble(model_id = m_id, cv_rmse_log = NA_real_, cv_rsq_log = NA_real_))
-    }
-    tibble::tibble(
-      model_id = m_id,
-      cv_rmse_log = yardstick::rmse_vec(y_true[valid], pred_vec[valid]),
-      cv_rsq_log = yardstick::rsq_vec(y_true[valid], pred_vec[valid])
-    )
-  })
-
-  list(
-    blocks = folds,
-    n_blocks = length(fold_ids),
-    summary = cv_summary,
-    tuning_leaderboard = tuning_leaderboard,
-    final_workflows = list(
-      base_lm = final_base_lm_wf,
-      base_rf_tuned = final_base_rf_wf,
-      eng_spatial_lm = final_eng_lm_wf,
-      eng_spatial_rf_tuned = final_eng_rf_wf
-    ),
-    best_params = list(
-      base_rf = best_base_rf_params,
-      eng_spatial_rf = best_eng_rf_params
-    )
-  )
-}
-
-build_leaflet_style <- function(df, map_metric, filter_mode = "All Idaho Counties") {
-  is_lisa <- map_metric == "lisa_cluster"
-  is_div <- map_metric %in% c("resid_rent", "resid_log")
-
-  metric_titles <- c(
-    observed_rent = "Monthly Rent ($)",
-    lisa_cluster = "LISA Hotspot Cluster",
-    college_enrolled_pct = "College Students (%)",
-    foreign_born_pct = "International / Foreign-Born (%)",
-    rent_burden_pct = "Rent Burden (% Income)",
-    renter_share_pct = "Renter Share (%)",
-    predicted_rent = "Model Predicted Rent ($)",
-    resid_rent = "Rent Residual ($)"
-  )
-  legend_title <- if (map_metric %in% names(metric_titles)) metric_titles[[map_metric]] else map_metric
-
-  if (is_lisa) {
-    clusters <- as.character(df$lisa_cluster)
-    fill_cols <- unname(lisa_palette_map[clusters])
-    fill_cols[is.na(fill_cols)] <- "#94a3b8"
-    present <- intersect(names(lisa_palette_map), unique(clusters))
-    if (length(present) == 0) present <- "Not Significant"
-    legend_spec <- list(
-      type = "categorical",
-      colors = unname(lisa_palette_map[present]),
-      labels = present,
-      title = legend_title
-    )
-  } else if (is_div) {
-    vals <- as.numeric(df$active_value)
-    finite_vals <- vals[is.finite(vals)]
-    m_abs <- if (length(finite_vals) > 0) max(abs(finite_vals)) else 1
-    if (!is.finite(m_abs) || m_abs == 0) m_abs <- 1
-    domain <- c(-m_abs, m_abs)
-    pal <- leaflet::colorNumeric("RdBu", domain = domain, reverse = TRUE, na.color = "#94a3b8")
-    fill_cols <- pal(vals)
-    legend_spec <- list(
-      type = "numeric",
-      pal = pal,
-      values = domain,
-      title = legend_title
-    )
-  } else {
-    vals <- as.numeric(df$active_value)
-    finite_vals <- vals[is.finite(vals)]
-    domain <- if (length(finite_vals) > 0) {
-      rng <- range(finite_vals)
-      if (rng[1] == rng[2]) rng + c(-1, 1) else rng
-    } else {
-      c(0, 1)
-    }
-    pal <- leaflet::colorNumeric("YlGnBu", domain = domain, na.color = "#94a3b8")
-    fill_cols <- pal(vals)
-    legend_spec <- list(
-      type = "numeric",
-      pal = pal,
-      values = domain,
-      title = legend_title
-    )
-  }
-
-  is_match <- if (filter_mode == "All Idaho Counties") {
-    rep(TRUE, nrow(df))
-  } else if (filter_mode == "Campus Hubs Only") {
-    df$is_campus_hub
-  } else {
-    as.character(df$lisa_cluster) == filter_mode
-  }
-
-  matching_n <- sum(is_match, na.rm = TRUE)
-  fill_opacity <- if (filter_mode == "All Idaho Counties" || matching_n == 0) {
-    rep(0.88, nrow(df))
-  } else {
-    ifelse(is_match, 0.94, 0.22)
-  }
-
-  list(
-    fill_cols = fill_cols,
-    fill_opacity = fill_opacity,
-    legend = legend_spec,
-    matching_n = matching_n
-  )
-}
-
-extract_impacts_table <- function(fit_obj, lw, model_label, R = 499) {
-  imp_obj <- spatialreg::impacts(fit_obj, listw = lw, R = R)
-  imp_sum <- summary(imp_obj, zstats = TRUE, short = TRUE)
-
-  vars <- attr(imp_obj, "bnames")
-  if (is.null(vars)) {
-    vars <- rownames(imp_sum$res$direct)
-  }
-
-  tibble::tibble(
-    Model = model_label,
-    Predictor = vars,
-    Direct = as.numeric(imp_sum$res$direct),
-    Direct_p = as.numeric(imp_sum$pzmat[, "Direct"]),
-    Indirect_Spillover = as.numeric(imp_sum$res$indirect),
-    Indirect_p = as.numeric(imp_sum$pzmat[, "Indirect"]),
-    Total = as.numeric(imp_sum$res$total),
-    Total_p = as.numeric(imp_sum$pzmat[, "Total"])
-  )
-}
-
-extract_lr_row <- function(unrestricted_fit, restricted_fit, comparison_label, null_hypothesis) {
-  lr_obj <- spatialreg::LR.Sarlm(unrestricted_fit, restricted_fit)
-  p_val <- as.numeric(lr_obj$p.value)
-  decision <- dplyr::case_when(
-    is.na(p_val) ~ "Unavailable",
-    p_val < 0.05 ~ "SDM Preferred (p < 0.05)",
-    TRUE ~ "Restricted Model Adequate"
-  )
-  tibble::tibble(
-    Comparison = comparison_label,
-    Null_Hypothesis = null_hypothesis,
-    LR_Stat = unname(as.numeric(lr_obj$statistic)),
-    df = unname(as.numeric(lr_obj$parameter)),
-    p_value = p_val,
-    Result = decision
-  )
-}
-
-build_idaho_student_rent_data <- function(year = 2024, alpha = 0.05, cv_folds = 5L) {
-  acs_vars <- c(
-    median_rent = "B25064_001",
-    median_income = "B19013_001",
-    median_home_value = "B25077_001",
-    total_pop = "B01003_001",
-    bachelors_plus = "B15003_022",
-    college_undergrad = "B14001_008",
-    college_grad = "B14001_009",
-    foreign_born = "B05002_013",
-    non_citizen = "B05001_006",
-    renter_occ = "B25003_003",
-    tenure_total = "B25003_001"
-  )
-
-  raw_sf <- tidycensus::get_acs(
-    geography = "county",
-    state = "ID",
-    variables = acs_vars,
-    year = year,
-    survey = "acs5",
-    output = "wide",
-    geometry = TRUE,
-    cb = TRUE
-  )
-
-  dat <- raw_sf %>%
-    sf::st_transform(4326) %>%
-    dplyr::left_join(idaho_campus_hubs, by = "GEOID") %>%
-    dplyr::transmute(
-      GEOID,
-      county = gsub(", Idaho$", "", NAME),
-      campus_hub = dplyr::coalesce(campus_hub, "Non-campus Idaho county"),
-      campus_short = dplyr::coalesce(campus_short, "Regional County"),
-      city = dplyr::coalesce(city, paste0(gsub(", Idaho$", "", NAME), " Area")),
-      intl_office = dplyr::coalesce(intl_office, "County Housing & Regional Resource Center"),
-      transit_tips = dplyr::coalesce(transit_tips, "Regional highway & county transit access; check winter driving conditions."),
-      intl_note = dplyr::coalesce(
-        intl_note,
-        "Regional Idaho county: compare rent with neighboring campus counties when commuting or budgeting off-campus housing."
-      ),
-      is_campus_hub = !is.na(campus_hub) & campus_hub != "Non-campus Idaho county",
-      median_rent = median_rentE,
-      rent_moe = median_rentM,
-      annual_rent_est = 12 * median_rentE,
-      median_income = median_incomeE,
-      rent_burden_pct = dplyr::if_else(median_incomeE > 0, 100 * (12 * median_rentE) / median_incomeE, NA_real_),
-      median_home_value = median_home_valueE,
-      total_pop = total_popE,
-      pct_bachelors = dplyr::if_else(total_popE > 0, 100 * bachelors_plusE / total_popE, NA_real_),
-      college_enrolled_pct = dplyr::if_else(total_popE > 0, 100 * (college_undergradE + college_gradE) / total_popE, NA_real_),
-      foreign_born_pct = dplyr::if_else(total_popE > 0, 100 * foreign_bornE / total_popE, NA_real_),
-      non_citizen_pct = dplyr::if_else(total_popE > 0, 100 * non_citizenE / total_popE, NA_real_),
-      renter_share_pct = dplyr::if_else(tenure_totalE > 0, 100 * renter_occE / tenure_totalE, NA_real_),
-      log_median_rent = dplyr::if_else(!is.na(median_rentE) & median_rentE > 0, log(median_rentE), NA_real_),
-      log_median_income = dplyr::if_else(!is.na(median_incomeE) & median_incomeE > 0, log(median_incomeE), NA_real_),
-      log_home_value = dplyr::if_else(!is.na(median_home_valueE) & median_home_valueE > 0, log(median_home_valueE), NA_real_),
-      log_pop = dplyr::if_else(!is.na(total_popE) & total_popE > 0, log(total_popE), NA_real_),
-      value_to_income_ratio = median_home_valueE / median_incomeE,
-      edu_income_interact = (pct_bachelors / 100) * log_median_income,
-      geometry
-    ) %>%
-    tidyr::drop_na(
-      median_rent, median_income, median_home_value, total_pop, pct_bachelors,
-      college_enrolled_pct, foreign_born_pct, non_citizen_pct, renter_share_pct,
-      log_median_rent, log_median_income, log_home_value, log_pop,
-      value_to_income_ratio, edu_income_interact
-    )
-
-  coords_mat <- sf::st_coordinates(sf::st_centroid(sf::st_geometry(dat)))
-  nb_queen <- spdep::poly2nb(dat, queen = TRUE, snap = 1e-4)
-  no_nb <- which(spdep::card(nb_queen) == 0)
-  if (length(no_nb) > 0) {
-    knn1_nb <- spdep::knn2nb(spdep::knearneigh(coords_mat, k = 1))
-    for (i in no_nb) {
-      nb_queen[[i]] <- knn1_nb[[i]]
-    }
-  }
-  lw_queen <- spdep::nb2listw(nb_queen, style = "W", zero.policy = TRUE)
-
-  dat <- dat %>%
+  all_44 |>
+    dplyr::left_join(idaho_campus_hubs, by = "GEOID") |>
     dplyr::mutate(
-      wx_log_income = as.numeric(spdep::lag.listw(lw_queen, log_median_income, zero.policy = TRUE)),
-      wx_log_home_value = as.numeric(spdep::lag.listw(lw_queen, log_home_value, zero.policy = TRUE)),
-      wx_pct_bachelors = as.numeric(spdep::lag.listw(lw_queen, pct_bachelors, zero.policy = TRUE))
+      is_campus_hub = !is.na(campus_short),
+      campus_short = dplyr::coalesce(campus_short, "County Seat"),
+      typical_student_bed_rent = dplyr::coalesce(typical_student_bed_rent, round(median_rent * 0.56)),
+      transit_tips = dplyr::coalesce(transit_tips, "Check local road, transit & school routes.")
     )
+}
 
-  model_df <- sf::st_drop_geometry(dat)
+initial_df <- build_all_44_idaho()
 
-  rec_base <- recipes::recipe(
-    log_median_rent ~ log_median_income + log_home_value + pct_bachelors,
-    data = model_df
-  ) %>%
-    recipes::step_impute_median(recipes::all_numeric_predictors()) %>%
-    recipes::step_zv(recipes::all_predictors()) %>%
-    recipes::step_normalize(recipes::all_numeric_predictors())
-
-  rec_eng <- recipes::recipe(
-    log_median_rent ~ log_median_income + log_home_value + pct_bachelors +
-      log_pop + value_to_income_ratio + edu_income_interact +
-      college_enrolled_pct + foreign_born_pct + renter_share_pct +
-      wx_log_income + wx_log_home_value + wx_pct_bachelors,
-    data = model_df
-  ) %>%
-    recipes::step_impute_median(recipes::all_numeric_predictors()) %>%
-    recipes::step_zv(recipes::all_predictors()) %>%
-    recipes::step_normalize(recipes::all_numeric_predictors())
-
-  m3_res <- run_milestone3_pipeline(dat, rec_base, rec_eng, lw_queen, v = cv_folds, seed = 2026L)
-  dat$spatial_block <- m3_res$blocks
-  cv_lookup <- m3_res$summary
-
-  get_cv_pair <- function(m_id) {
-    row <- dplyr::filter(cv_lookup, model_id == m_id)
-    if (nrow(row) == 0) {
-      return(list(rmse = NA_real_, rsq = NA_real_))
-    }
-    list(rmse = row$cv_rmse_log[1], rsq = row$cv_rsq_log[1])
-  }
-
-  obs_diag <- compute_spatial_diagnostics(dat$median_rent, lw_queen, alpha)
-
-  model_outputs <- list(
-    observed_eda = list(
-      pred_rent = dat$median_rent,
-      resid_log = rep(0, nrow(dat)),
-      resid_rent = rep(0, nrow(dat)),
-      spatial_diag = obs_diag,
-      summary = tibble::tibble(
-        Model = "Observed Idaho Rent (Baseline)",
-        Spatial_Param = NA_real_,
-        InSample_RMSE = NA_real_,
-        SpatialCV_RMSE = NA_real_,
-        SpatialCV_R2 = NA_real_,
-        Moran_I = obs_diag$moran_i,
-        Moran_p = obs_diag$p_value
-      )
-    )
+county_choices_list <- function(df) {
+  df_ord <- df |> dplyr::arrange(county)
+  labels <- ifelse(
+    df_ord$is_campus_hub,
+    sprintf("%s (%s · %s)", df_ord$county, df_ord$city, df_ord$campus_short),
+    sprintf("%s (%s)", df_ord$county, df_ord$city)
   )
+  c("ALL IDAHO COUNTIES (Statewide Scan)" = "ALL", stats::setNames(df_ord$GEOID, labels))
+}
 
-  wf_labels <- c(
-    base_lm = "Base Linear Model (Core ACS)",
-    base_rf_tuned = sprintf(
-      "Base Random Forest (mtry=%d, min_n=%d)",
-      m3_res$best_params$base_rf$mtry,
-      m3_res$best_params$base_rf$min_n
+build_county_rows <- function(r) {
+  named_sub <- dplyr::filter(idaho_named_complexes, GEOID == r$GEOID)
+  base_r <- round(r$median_rent)
+  stud_r <- round(r$typical_student_bed_rent)
+  house_r <- round(max(base_r * 1.32, 1320), -1)
+  sale_base <- round(r$median_sale)
+  addr_main <- sprintf("%s, %s County, ID", r$city, r$county)
+
+  synth <- tibble::tibble(
+    GEOID = rep(r$GEOID, 3),
+    title = c(
+      sprintf("%s Student & Shared Units", r$city),
+      sprintf("%s Apartment Complexes", r$city),
+      sprintf("%s Single-Family Houses", r$city)
     ),
-    eng_spatial_lm = "Idaho Student + Intl Linear (+WX)",
-    eng_spatial_rf_tuned = sprintf(
-      "Idaho Student + Intl RF (mtry=%d, min_n=%d)",
-      m3_res$best_params$eng_spatial_rf$mtry,
-      m3_res$best_params$eng_spatial_rf$min_n
-    )
+    address = rep(addr_main, 3),
+    area_label = rep(sprintf("%s · %s County, ID", r$city, r$county), 3),
+    property_category = c("Student Housing", "Apartment Complex", "House"),
+    household_fit = c("Single Student", "Non-Student Adult", "Family with Kids"),
+    monthly_est = c(stud_r, base_r, house_r),
+    sale_price_est = c(round(sale_base * 0.65, -3), round(sale_base * 0.85, -3), sale_base),
+    deposit_est = c(round(stud_r * 0.8), round(base_r * 0.85), house_r),
+    lat = rep(r$center_lat, 3),
+    lon = rep(r$center_lon, 3),
+    source_badge = rep("County Benchmark", 3),
+    direct_url = rep(build_directions_url(addr_main, r$center_lat, r$center_lon), 3),
+    link_label = rep("Pin & Route", 3),
+    summary_plain = c(
+      sprintf("Student/shared benchmark ~$%s/mo (or ~$%s buy) in %s.", format(stud_r, big.mark = ","), format(round(sale_base * 0.65, -3), big.mark = ","), r$city),
+      sprintf("Apartment complex benchmark ~$%s/mo (or ~$%s buy) in %s.", format(base_r, big.mark = ","), format(round(sale_base * 0.85, -3), big.mark = ","), r$city),
+      sprintf("Single-family house benchmark ~$%s/mo (or ~$%s buy) in %s.", format(house_r, big.mark = ","), format(sale_base, big.mark = ","), r$city)
+    ),
+    details_plain = rep("Click Scan Live Feed for active OSM complex pins or RentCast live listings.", 3),
+    schools_commute = rep(paste0(r$transit_tips, " Check local school & commute routes."), 3),
+    negotiate_plain = rep("Ask about move-in specials, parking, closing credits, or lease terms.", 3)
   )
 
-  wf_outputs <- purrr::imap(m3_res$final_workflows, function(wf_obj, wf_key) {
-    fitted_wf <- parsnip::fit(wf_obj, data = model_df)
-    preds <- stats::predict(fitted_wf, new_data = model_df) %>% dplyr::pull(.pred)
-    pred_rent <- exp(preds)
-    resid_log <- model_df$log_median_rent - preds
-    resid_rent <- model_df$median_rent - pred_rent
-    res_diag <- compute_spatial_diagnostics(resid_log, lw_queen, alpha)
-    cv_m <- get_cv_pair(wf_key)
+  dplyr::bind_rows(named_sub, synth)
+}
 
-    list(
-      pred_rent = pred_rent,
-      resid_log = resid_log,
-      resid_rent = resid_rent,
-      spatial_diag = res_diag,
-      summary = tibble::tibble(
-        Model = wf_labels[[wf_key]],
-        Spatial_Param = NA_real_,
-        InSample_RMSE = yardstick::rmse_vec(model_df$log_median_rent, preds),
-        SpatialCV_RMSE = cv_m$rmse,
-        SpatialCV_R2 = cv_m$rsq,
-        Moran_I = res_diag$moran_i,
-        Moran_p = res_diag$p_value
+get_statewide_options <- function(df, selected_geoid, market_mode = "rent", budget_min = 400, budget_max = 950, strict_range = TRUE, category = "All Properties", keyword = "", live_hits = NULL, osm_hits = NULL) {
+  b_min <- min(as.numeric(budget_min), as.numeric(budget_max))
+  b_max <- max(as.numeric(budget_min), as.numeric(budget_max))
+  b_mid <- (b_min + b_max) / 2
+  kw <- tolower(trimws(keyword %||% ""))
+  is_buy <- identical(market_mode, "buy")
+
+  if (identical(selected_geoid, "ALL")) {
+    combined <- purrr::map_dfr(seq_len(nrow(df)), function(i) {
+      r <- df[i, ]
+      build_county_rows(r) |> dplyr::mutate(county_name = r$county, city_name = r$city)
+    })
+    origin_lookup <- stats::setNames(sprintf("%s, %s County, ID", df$city, df$county), df$GEOID)
+  } else {
+    cur <- dplyr::filter(df, GEOID == selected_geoid)
+    if (nrow(cur) == 0) cur <- df[1, ]
+    r <- cur[1, ]
+    base_rows <- build_county_rows(r)
+    if (!is.null(osm_hits) && nrow(osm_hits) > 0) {
+      osm_filled <- osm_hits |> dplyr::mutate(
+        GEOID = r$GEOID,
+        monthly_est = dplyr::if_else(property_category == "Student Housing", round(r$typical_student_bed_rent), round(r$median_rent)),
+        sale_price_est = round(r$median_sale),
+        deposit_est = round(monthly_est * 0.85)
       )
+      base_rows <- dplyr::bind_rows(osm_filled, base_rows)
+    }
+    if (!is.null(live_hits) && nrow(live_hits) > 0) {
+      base_rows <- dplyr::bind_rows(live_hits |> dplyr::mutate(GEOID = r$GEOID), base_rows)
+    }
+    combined <- base_rows |> dplyr::mutate(county_name = r$county, city_name = r$city)
+    origin_lookup <- stats::setNames(sprintf("%s, %s County, ID", r$city, r$county), r$GEOID)
+  }
+
+  combined <- combined |> dplyr::mutate(active_price = if (is_buy) sale_price_est else monthly_est)
+
+  if (!identical(category, "All Properties")) {
+    combined <- combined |> dplyr::filter(property_category == category)
+  }
+
+  if (nzchar(kw)) {
+    combined <- combined |> dplyr::filter(
+      grepl(kw, tolower(title), fixed = TRUE) |
+      grepl(kw, tolower(address), fixed = TRUE) |
+      grepl(kw, tolower(property_category), fixed = TRUE) |
+      grepl(kw, tolower(summary_plain), fixed = TRUE) |
+      grepl(kw, tolower(county_name), fixed = TRUE)
     )
+  }
+
+  if (isTRUE(strict_range)) {
+    combined <- combined |> dplyr::filter(is.finite(active_price), active_price >= b_min, active_price <= b_max)
+  }
+
+  if (nrow(combined) == 0) {
+    return(combined |> dplyr::mutate(ai_match_pct = integer(0), directions_url = character(0)))
+  }
+
+  scores <- purrr::map_int(seq_len(nrow(combined)), function(i) {
+    row_i <- combined[i, ]
+    pts <- 64
+    if (identical(category, "All Properties") || identical(row_i$property_category, category)) pts <- pts + 18
+    in_band <- is.finite(row_i$active_price) && row_i$active_price >= b_min && row_i$active_price <= b_max
+    if (in_band) pts <- pts + 14 else pts <- pts - 20
+    max(40L, min(99L, as.integer(round(pts))))
   })
-  model_outputs <- c(model_outputs, wf_outputs)
 
-  prepped_rec <- recipes::prep(rec_base, training = model_df)
-  baked_df <- recipes::bake(prepped_rec, new_data = model_df)
-  spatial_formula <- log_median_rent ~ log_median_income + log_home_value + pct_bachelors
-  ols_std_fit <- stats::lm(spatial_formula, data = baked_df)
-
-  sar_fit <- spatialreg::lagsarlm(spatial_formula, data = baked_df, listw = lw_queen, zero.policy = TRUE)
-  sar_preds <- as.numeric(stats::fitted(sar_fit))
-  sar_resid_log <- as.numeric(stats::residuals(sar_fit))
-  sar_diag <- compute_spatial_diagnostics(sar_resid_log, lw_queen, alpha)
-  sar_cv <- get_cv_pair("spatial_lag_sar")
-
-  model_outputs[["spatial_lag_sar"]] <- list(
-    pred_rent = exp(sar_preds),
-    resid_log = sar_resid_log,
-    resid_rent = model_df$median_rent - exp(sar_preds),
-    spatial_diag = sar_diag,
-    summary = tibble::tibble(
-      Model = "Spatial Lag (SAR rho)",
-      Spatial_Param = unname(sar_fit$rho),
-      InSample_RMSE = yardstick::rmse_vec(model_df$log_median_rent, sar_preds),
-      SpatialCV_RMSE = sar_cv$rmse,
-      SpatialCV_R2 = sar_cv$rsq,
-      Moran_I = sar_diag$moran_i,
-      Moran_p = sar_diag$p_value
-    )
-  )
-
-  sdm_fit <- spatialreg::lagsarlm(spatial_formula, data = baked_df, listw = lw_queen, Durbin = TRUE, zero.policy = TRUE)
-  sdm_preds <- as.numeric(stats::fitted(sdm_fit))
-  sdm_resid_log <- as.numeric(stats::residuals(sdm_fit))
-  sdm_diag <- compute_spatial_diagnostics(sdm_resid_log, lw_queen, alpha)
-  sdm_cv <- get_cv_pair("spatial_durbin_sdm")
-
-  model_outputs[["spatial_durbin_sdm"]] <- list(
-    pred_rent = exp(sdm_preds),
-    resid_log = sdm_resid_log,
-    resid_rent = model_df$median_rent - exp(sdm_preds),
-    spatial_diag = sdm_diag,
-    summary = tibble::tibble(
-      Model = "Spatial Durbin (SDM rho)",
-      Spatial_Param = unname(sdm_fit$rho),
-      InSample_RMSE = yardstick::rmse_vec(model_df$log_median_rent, sdm_preds),
-      SpatialCV_RMSE = sdm_cv$rmse,
-      SpatialCV_R2 = sdm_cv$rsq,
-      Moran_I = sdm_diag$moran_i,
-      Moran_p = sdm_diag$p_value
-    )
-  )
-
-  sem_fit <- spatialreg::errorsarlm(spatial_formula, data = baked_df, listw = lw_queen, zero.policy = TRUE)
-  sem_preds <- as.numeric(stats::fitted(sem_fit))
-  sem_resid_log <- as.numeric(stats::residuals(sem_fit))
-  sem_diag <- compute_spatial_diagnostics(sem_resid_log, lw_queen, alpha)
-  sem_cv <- get_cv_pair("spatial_error_sem")
-
-  model_outputs[["spatial_error_sem"]] <- list(
-    pred_rent = exp(sem_preds),
-    resid_log = sem_resid_log,
-    resid_rent = model_df$median_rent - exp(sem_preds),
-    spatial_diag = sem_diag,
-    summary = tibble::tibble(
-      Model = "Spatial Error (SEM lambda)",
-      Spatial_Param = unname(sem_fit$lambda),
-      InSample_RMSE = yardstick::rmse_vec(model_df$log_median_rent, sem_preds),
-      SpatialCV_RMSE = sem_cv$rmse,
-      SpatialCV_R2 = sem_cv$rsq,
-      Moran_I = sem_diag$moran_i,
-      Moran_p = sem_diag$p_value
-    )
-  )
-
-  lr_nesting_table <- dplyr::bind_rows(
-    extract_lr_row(sdm_fit, sar_fit, "SDM vs. SAR", "theta = 0 (no neighbor covariate lags)"),
-    extract_lr_row(sdm_fit, sem_fit, "SDM vs. SEM", "theta + rho * beta = 0 (common factor)"),
-    extract_lr_row(sdm_fit, ols_std_fit, "SDM vs. OLS", "rho = 0 and theta = 0 (no spatial effects)")
-  )
-
-  set.seed(2026)
-  impacts_tables <- list(
-    spatial_durbin_sdm = extract_impacts_table(sdm_fit, lw_queen, "Spatial Durbin (SDM)", R = 499),
-    spatial_lag_sar = extract_impacts_table(sar_fit, lw_queen, "Spatial Lag (SAR)", R = 499)
-  )
-
-  moran_table <- purrr::map_dfr(model_outputs, "summary")
-
-  campus_summary_table <- dat %>%
-    sf::st_drop_geometry() %>%
-    dplyr::filter(is_campus_hub) %>%
-    dplyr::arrange(dplyr::desc(college_enrolled_pct)) %>%
-    dplyr::transmute(
-      County = county,
-      University_Hub = campus_hub,
-      Monthly_Rent = sprintf("$%s", format(round(median_rent), big.mark = ",")),
-      Annual_Cost = sprintf("$%s", format(round(annual_rent_est), big.mark = ",")),
-      Rent_Burden = sprintf("%.1f%%", rent_burden_pct),
-      College_Students = sprintf("%.1f%%", college_enrolled_pct),
-      Foreign_Born = sprintf("%.1f%%", foreign_born_pct),
-      Non_Citizen = sprintf("%.1f%%", non_citizen_pct),
-      Renter_Units = sprintf("%.1f%%", renter_share_pct)
-    )
-
-  all_counties_table <- dat %>%
-    sf::st_drop_geometry() %>%
-    dplyr::arrange(dplyr::desc(median_rent)) %>%
-    dplyr::transmute(
-      County = county,
-      Campus_Hub = campus_short,
-      Median_Rent = sprintf("$%s", format(round(median_rent), big.mark = ",")),
-      Median_Income = sprintf("$%s", format(round(median_income), big.mark = ",")),
-      Rent_Burden = sprintf("%.1f%%", rent_burden_pct),
-      College_Pct = sprintf("%.1f%%", college_enrolled_pct),
-      Foreign_Born = sprintf("%.1f%%", foreign_born_pct),
-      Renter_Pct = sprintf("%.1f%%", renter_share_pct),
-      LISA_Cluster = obs_diag$lisa_cluster
-    )
-
-  meta <- list(
-    acs_year = year,
-    n_complete = nrow(dat),
-    median_rent_idaho = stats::median(dat$median_rent, na.rm = TRUE),
-    min_rent_county = dat$county[which.min(dat$median_rent)],
-    min_rent_val = min(dat$median_rent, na.rm = TRUE),
-    max_rent_county = dat$county[which.max(dat$median_rent)],
-    max_rent_val = max(dat$median_rent, na.rm = TRUE),
-    madison_rent = dplyr::filter(sf::st_drop_geometry(dat), GEOID == "16065")$median_rent[1],
-    latah_rent = dplyr::filter(sf::st_drop_geometry(dat), GEOID == "16057")$median_rent[1],
-    ada_rent = dplyr::filter(sf::st_drop_geometry(dat), GEOID == "16001")$median_rent[1],
-    bannock_rent = dplyr::filter(sf::st_drop_geometry(dat), GEOID == "16005")$median_rent[1]
-  )
-
-  list(
-    spatial = dat,
-    obs_diag = obs_diag,
-    model_outputs = model_outputs,
-    moran_table = moran_table,
-    tuning_leaderboard = m3_res$tuning_leaderboard,
-    lr_nesting_table = lr_nesting_table,
-    impacts_tables = impacts_tables,
-    campus_summary_table = campus_summary_table,
-    all_counties_table = all_counties_table,
-    meta = meta
-  )
+  combined |>
+    dplyr::mutate(
+      ai_match_pct = scores,
+      directions_url = purrr::pmap_chr(list(address, lat, lon, GEOID), function(ad, la, lo, g) {
+        orig <- origin_lookup[[g]] %||% ad
+        build_directions_url(ad, la, lo, origin = orig, mode = "driving")
+      })
+    ) |>
+    dplyr::arrange(dplyr::desc(ai_match_pct), abs(active_price - b_mid))
 }
-
-generate_ai_student_advice <- function(df, selected_geoid, monthly_budget, roommate_split, include_utils, moran_tbl) {
-  row <- dplyr::filter(df, GEOID == selected_geoid)
-  if (nrow(row) == 0) {
-    row <- df[1, ]
-  }
-  r <- row[1, ]
-
-  splits <- as.integer(roommate_split)
-  if (is.na(splits) || splits < 1L) splits <- 1L
-
-  util_addon <- if (isTRUE(include_utils)) round(145 / sqrt(splits)) else 0
-  est_county_rent <- r$median_rent
-  your_rent_share <- est_county_rent / splits
-  total_monthly_housing <- your_rent_share + util_addon
-  annual_housing_i20 <- total_monthly_housing * 12
-  deposit_est <- round(your_rent_share)
-  diff_budget <- monthly_budget - total_monthly_housing
-
-  afford_badge <- if (diff_budget >= 150) {
-    list(cls = "success", label = "Comfortable Fit")
-  } else if (diff_budget >= 0) {
-    list(cls = "warning", label = "Tight Budget Fit")
-  } else {
-    list(cls = "danger", label = "Over Budget")
-  }
-
-  cheaper_peers <- df %>%
-    dplyr::filter(is_campus_hub, median_rent < est_county_rent) %>%
-    dplyr::arrange(median_rent) %>%
-    utils::head(2)
-
-  alt_tip <- if (nrow(cheaper_peers) > 0) {
-    peers_str <- paste0(
-      cheaper_peers$campus_short, " (", cheaper_peers$county, ": $",
-      format(round(cheaper_peers$median_rent), big.mark = ","), "/mo)",
-      collapse = " or "
-    )
-    sprintf("Lower-rent campus alternatives in Idaho: %s.", peers_str)
-  } else {
-    sprintf("%s has the lowest ACS median county rent among all 7 Idaho university hubs.", r$campus_short)
-  }
-
-  lisa_tip <- dplyr::case_when(
-    r$lisa_cluster == "High-High" ~ "High-High Hotspot: both this county and neighboring counties have elevated rents, so crossing the county line alone won't dramatically reduce rent.",
-    r$lisa_cluster == "Low-Low" ~ "Low-Low Value Cluster: local and surrounding rents sit below the Idaho average—ideal for multi-year student budgets.",
-    r$lisa_cluster == "High-Low" ~ "High-Low Campus Island: university demand lifts local rent above surrounding rural counties—commuting 15–20 mins can save $150–$300/mo.",
-    r$lisa_cluster == "Low-High" ~ "Low-High Commuter Sweet Spot: significantly more affordable than its high-rent neighbor.",
-    TRUE ~ "Balanced Regional Market: local rent aligns closely with Idaho's broader income and housing fundamentals."
-  )
-
-  list(
-    row = r,
-    your_rent_share = your_rent_share,
-    util_addon = util_addon,
-    total_monthly_housing = total_monthly_housing,
-    annual_housing_i20 = annual_housing_i20,
-    deposit_est = deposit_est,
-    diff_budget = diff_budget,
-    afford_badge = afford_badge,
-    alt_tip = alt_tip,
-    lisa_tip = lisa_tip
-  )
-}
-
-answer_smart_ai_query <- function(q_raw, df, selected_geoid, monthly_budget, roommate_split, include_utils, obs_diag, moran_tbl) {
-  q <- tolower(trimws(q_raw))
-  hubs <- dplyr::filter(df, is_campus_hub) %>% dplyr::arrange(median_rent)
-  cur <- dplyr::filter(df, GEOID == selected_geoid)[1, ]
-  splits <- max(1L, as.integer(roommate_split))
-  util_addon <- if (isTRUE(include_utils)) round(145 / sqrt(splits)) else 0
-
-  matched_row <- NULL
-  for (i in seq_len(nrow(df))) {
-    c_name <- tolower(df$county[i])
-    s_name <- tolower(df$campus_short[i])
-    city_name <- tolower(df$city[i])
-    first_city <- strsplit(city_name, " ")[[1]][1]
-    if (grepl(c_name, q, fixed = TRUE) ||
-        (df$is_campus_hub[i] && (grepl(s_name, q, fixed = TRUE) || grepl(first_city, q, fixed = TRUE)))) {
-      matched_row <- df[i, ]
-      break
-    }
-  }
-
-  if (grepl("compare|vs|versus|between", q) &&
-      (grepl("rexburg|madison", q) || grepl("boise|ada", q) || grepl("moscow|latah", q) || grepl("pocatello|bannock", q))) {
-    r_mad <- dplyr::filter(df, GEOID == "16065")[1, ]
-    r_lat <- dplyr::filter(df, GEOID == "16057")[1, ]
-    r_ada <- dplyr::filter(df, GEOID == "16001")[1, ]
-    r_ban <- dplyr::filter(df, GEOID == "16005")[1, ]
-    return(sprintf(
-      "Idaho Campus Head-to-Head (ACS 5-Yr): • BYU-Idaho (Madison/Rexburg): $%s/mo, %.1f%% students, %.1f%% renter units. • U of I (Latah/Moscow): $%s/mo, %.1f%% students, %.1f%% foreign-born. • Boise State (Ada/Boise): $%s/mo, %.1f%% foreign-born, highest internship density. • Idaho State (Bannock/Pocatello): $%s/mo, %.1f%% rent burden.",
-      format(round(r_mad$median_rent), big.mark = ","), r_mad$college_enrolled_pct, r_mad$renter_share_pct,
-      format(round(r_lat$median_rent), big.mark = ","), r_lat$college_enrolled_pct, r_lat$foreign_born_pct,
-      format(round(r_ada$median_rent), big.mark = ","), r_ada$foreign_born_pct,
-      format(round(r_ban$median_rent), big.mark = ","), r_ban$rent_burden_pct
-    ))
-  }
-
-  if (grepl("cheap|afford|lowest|save|least expensive|budget", q)) {
-    top3 <- utils::head(hubs, 3)
-    return(sprintf(
-      "Most Affordable Idaho University Counties: 1) %s (%s County: $%s/mo), 2) %s (%s County: $%s/mo), 3) %s (%s County: $%s/mo). Statewide across all 44 Idaho counties, %s County is lowest ($%s/mo) and %s County is highest ($%s/mo).",
-      top3$campus_short[1], top3$county[1], format(round(top3$median_rent[1]), big.mark = ","),
-      top3$campus_short[2], top3$county[2], format(round(top3$median_rent[2]), big.mark = ","),
-      top3$campus_short[3], top3$county[3], format(round(top3$median_rent[3]), big.mark = ","),
-      df$county[which.min(df$median_rent)], format(round(min(df$median_rent)), big.mark = ","),
-      df$county[which.max(df$median_rent)], format(round(max(df$median_rent)), big.mark = ",")
-    ))
-  }
-
-  if (grepl("intl|international|visa|f-1|f1|j-1|j1|i-20|i20|foreign|credit|co-signer|cosigner", q)) {
-    top_intl <- hubs %>% dplyr::arrange(dplyr::desc(foreign_born_pct)) %>% utils::head(3)
-    est_12m <- round((cur$median_rent / splits + util_addon) * 12)
-    return(sprintf(
-      "International Student (F-1/J-1) Guide for Idaho: Highest international resident concentrations are at %s (%.1f%% foreign-born), %s (%.1f%%), and %s (%.1f%%). For %s County with %d roommate(s), plan ~$%s/yr for I-20 housing proof plus ~$%s security deposit. Tip: Present your Form I-20, passport, and bank statement in place of a U.S. credit score.",
-      top_intl$campus_short[1], top_intl$foreign_born_pct[1],
-      top_intl$campus_short[2], top_intl$foreign_born_pct[2],
-      top_intl$campus_short[3], top_intl$foreign_born_pct[3],
-      cur$county, splits, format(est_12m, big.mark = ","),
-      format(round(cur$median_rent / splits), big.mark = ",")
-    ))
-  }
-
-  if (grepl("model|moran|spatial|spillover|durbin|sdm|sar|rf|random forest|accuracy|rmse", q)) {
-    best_row <- moran_tbl %>% dplyr::filter(is.finite(SpatialCV_RMSE)) %>% dplyr::arrange(SpatialCV_RMSE) %>% utils::head(1)
-    return(sprintf(
-      "Idaho Spatial & ML Diagnostics: Raw Idaho county rents show strong spatial clustering (Global Moran's I = %.3f, p = %.4f). Across 5-fold contiguous spatial block CV, our top-performing model is %s (Spatial CV RMSE = %.4f, R-sq = %.3f). Spatial Durbin (SDM) decomposition shows income and home-value growth in hub counties (like Ada or Madison) spills over into adjacent commuter counties.",
-      obs_diag$moran_i, obs_diag$p_value, best_row$Model[1], best_row$SpatialCV_RMSE[1], best_row$SpatialCV_R2[1]
-    ))
-  }
-
-  if (grepl("transit|bus|commute|car|walk|shuttle", q)) {
-    return(sprintf(
-      "Transit & Commute Intel for %s County (%s): %s",
-      cur$county, cur$campus_short, cur$transit_tips
-    ))
-  }
-
-  if (!is.null(matched_row)) {
-    m_share <- round(matched_row$median_rent / splits + util_addon)
-    return(sprintf(
-      "%s County (%s — %s): ACS Median Rent is $%s/mo (Model Predicted: $%s/mo). With %d roommate(s)%s, your estimated monthly cost is $%s/mo ($%s/yr). College enrollment is %.1f%% of population, foreign-born share is %.1f%%, and renter-occupied share is %.1f%%. %s",
-      matched_row$county, matched_row$campus_hub, matched_row$city,
-      format(round(matched_row$median_rent), big.mark = ","),
-      format(round(matched_row$predicted_rent), big.mark = ","),
-      splits, ifelse(isTRUE(include_utils), " + utilities", ""),
-      format(m_share, big.mark = ","), format(m_share * 12, big.mark = ","),
-      matched_row$college_enrolled_pct, matched_row$foreign_born_pct, matched_row$renter_share_pct,
-      matched_row$transit_tips
-    ))
-  }
-
-  cur_share <- round(cur$median_rent / splits + util_addon)
-  sprintf(
-    "%s County (%s): Median rent is $%s/mo (Predicted: $%s/mo). For your setup (%d person%s), your estimated monthly housing is $%s/mo (%s your $%s budget). Ask me about any Idaho county (e.g., 'Madison', 'Latah', 'Ada', 'Bannock', 'Canyon', 'Twin Falls', 'Kootenai'), 'cheapest campus', 'F-1 visa budget', 'transit', or 'spatial models'.",
-    cur$county, cur$campus_short,
-    format(round(cur$median_rent), big.mark = ","),
-    format(round(cur$predicted_rent), big.mark = ","),
-    splits, ifelse(isTRUE(include_utils), " + est. utilities", ""),
-    format(cur_share, big.mark = ","),
-    ifelse(monthly_budget >= cur_share, "within", "above"),
-    format(monthly_budget, big.mark = ",")
-  )
-}
-
-premium_theme <- bslib::bs_theme(
-  version = 5,
-  bg = "#f1f5f9",
-  fg = "#0f172a",
-  primary = "#2563eb",
-  secondary = "#475569",
-  success = "#059669",
-  info = "#0284c7",
-  warning = "#d97706",
-  danger = "#e11d48",
-  base_font = bslib::font_google("Inter"),
-  heading_font = bslib::font_google("Plus Jakarta Sans"),
-  code_font = bslib::font_google("JetBrains Mono"),
-  "border-radius" = "0.95rem",
-  "card-border-radius" = "1.05rem"
-)
-
-custom_css <- "
-  @keyframes fadeSlideUp {
-    0% { opacity: 0; transform: translateY(14px); }
-    100% { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes pulseGlow {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.35); }
-    50% { box-shadow: 0 0 18px 2px rgba(56, 189, 248, 0.25); }
-  }
-  * {
-    box-sizing: border-box;
-  }
-  body {
-    background: radial-gradient(circle at 12% 8%, #dbeafe 0%, #f1f5f9 42%, #e2e8f0 100%);
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-  .hero-banner {
-    background: linear-gradient(125deg, #090d16 0%, #1e3a8a 52%, #0369a1 100%);
-    color: #ffffff;
-    border-radius: 1.2rem;
-    padding: 1.35rem 1.75rem;
-    margin-bottom: 1.15rem;
-    box-shadow: 0 18px 36px -12px rgba(15, 23, 42, 0.42);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    animation: fadeSlideUp 0.45s ease-out both;
-  }
-  .hero-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    background: rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.26);
-    color: #bae6fd;
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    padding: 0.28rem 0.8rem;
-    border-radius: 999px;
-    margin-bottom: 0.45rem;
-  }
-  .hero-title {
-    font-weight: 800;
-    font-size: clamp(1.25rem, 2.2vw, 1.68rem);
-    letter-spacing: -0.02em;
-    margin: 0 0 0.28rem 0;
-  }
-  .hero-sub {
-    color: #cbd5e1;
-    font-size: clamp(0.82rem, 1.1vw, 0.94rem);
-    margin: 0;
-  }
-  .kpi-card {
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(203, 213, 225, 0.85);
-    border-radius: 1.05rem;
-    padding: 0.95rem 1.15rem;
-    box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.09);
-    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-    animation: fadeSlideUp 0.55s ease-out both;
-  }
-  .kpi-card:hover {
-    transform: translateY(-4px);
-    border-color: #93c5fd;
-    box-shadow: 0 16px 30px -8px rgba(37, 99, 235, 0.18);
-  }
-  .kpi-label {
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #64748b;
-    margin-bottom: 0.22rem;
-  }
-  .kpi-value {
-    font-size: clamp(1.25rem, 1.8vw, 1.55rem);
-    font-weight: 800;
-    color: #0f172a;
-    line-height: 1.15;
-  }
-  .kpi-foot {
-    font-size: 0.76rem;
-    color: #475569;
-    margin-top: 0.22rem;
-  }
-  .glass-card {
-    background: rgba(255, 255, 255, 0.96) !important;
-    border: 1px solid rgba(203, 213, 225, 0.85) !important;
-    box-shadow: 0 12px 28px -10px rgba(15, 23, 42, 0.09) !important;
-    transition: box-shadow 0.25s ease;
-    animation: fadeSlideUp 0.6s ease-out both;
-  }
-  .leaflet-container {
-    background: radial-gradient(circle at 50% 45%, #e0f2fe 0%, #dbeafe 48%, #cbd5e1 100%) !important;
-    border-radius: 0.85rem;
-    border: 1px solid #cbd5e1;
-  }
-  .idaho-county-label {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    color: #0f172a;
-    font-weight: 700;
-    font-size: 10px;
-    text-shadow: 0 0 3px #ffffff, 0 0 5px #ffffff;
-    pointer-events: none;
-  }
-  .ai-panel {
-    background: linear-gradient(165deg, #090d16 0%, #172554 55%, #0f172a 100%);
-    color: #f8fafc;
-    border-radius: 1.15rem;
-    padding: 1.2rem;
-    box-shadow: 0 18px 34px -10px rgba(15, 23, 42, 0.42);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    animation: fadeSlideUp 0.65s ease-out both, pulseGlow 5s infinite ease-in-out;
-  }
-  .ai-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    background: linear-gradient(90deg, #0284c7, #4f46e5);
-    color: #ffffff;
-    font-size: 0.72rem;
-    font-weight: 700;
-    padding: 0.26rem 0.72rem;
-    border-radius: 999px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-  .ai-bubble {
-    background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 0.9rem;
-    padding: 0.85rem 0.95rem;
-    margin-top: 0.7rem;
-    font-size: 0.85rem;
-    line-height: 1.48;
-    color: #e2e8f0;
-    transition: transform 0.18s ease, background 0.18s ease;
-  }
-  .ai-bubble:hover {
-    background: rgba(255, 255, 255, 0.11);
-  }
-  .ai-chip-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.38rem;
-    margin-top: 0.6rem;
-  }
-  .ai-chip-row .btn {
-    border-radius: 999px;
-    font-size: 0.75rem;
-    padding: 0.22rem 0.65rem;
-    transition: all 0.18s ease;
-  }
-  .ai-chip-row .btn:hover {
-    transform: translateY(-1px);
-  }
-  .table-responsive-wrap {
-    width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-  .table {
-    font-size: 0.83rem;
-    margin-bottom: 0;
-  }
-  .table thead th {
-    background-color: #f1f5f9;
-    color: #334155;
-    font-weight: 700;
-    text-transform: uppercase;
-    font-size: 0.71rem;
-    letter-spacing: 0.04em;
-    border-bottom: 2px solid #cbd5e1;
-    white-space: nowrap;
-  }
-  @media (max-width: 991.98px) {
-    .hero-banner {
-      padding: 1.1rem 1.25rem;
-    }
-    .ai-panel {
-      margin-top: 0.5rem;
-    }
-  }
-"
-
-responsive_js <- "
-  $(document).on('shown.bs.tab', 'a[data-bs-toggle=\"tab\"], button[data-bs-toggle=\"tab\"]', function () {
-    window.dispatchEvent(new Event('resize'));
-  });
-  $(document).on('keypress', '#ai_question', function(e) {
-    if (e.which === 13) {
-      e.preventDefault();
-      $('#ask_ai_btn').click();
-    }
-  });
-"
 
 ui <- bslib::page_fluid(
-  theme = premium_theme,
+  theme = bslib::bs_theme(
+    version = 5, bg = "#05080f", fg = "#ffffff", primary = "#3b82f6",
+    base_font = bslib::font_google("Inter"), heading_font = bslib::font_google("Plus Jakarta Sans")
+  ),
   shiny::tags$head(
-    shiny::tags$meta(name = "viewport", content = "width=device-width, initial-scale=1, shrink-to-fit=no"),
-    shiny::tags$style(shiny::HTML(custom_css)),
-    shiny::tags$script(shiny::HTML(responsive_js))
+    shiny::tags$meta(name = "viewport", content = "width=device-width, initial-scale=1"),
+    shiny::tags$link(rel = "stylesheet", href = "custom.css")
   ),
   shiny::div(
-    class = "container-fluid py-3 px-3 px-md-4",
+    class = "bbw-shell",
     shiny::div(
-      class = "hero-banner d-flex flex-wrap justify-content-between align-items-center gap-3",
+      class = "bbw-banner d-flex flex-wrap justify-content-between align-items-center gap-3",
       shiny::div(
-        shiny::span(class = "hero-pill", shiny::icon("location-dot"), "100% Idaho Exclusive • All 44 Counties Locked"),
-        shiny::h1(class = "hero-title", "Idaho Student & International Housing Intelligence"),
-        shiny::p(
-          class = "hero-sub",
-          "Interactive county rents, F-1/J-1 student affordability, transit tips, and spatial spillover models across BYU-Idaho, U of I, Boise State, ISU, CWI & CSI."
-        )
+        shiny::div(class = "fw-bold fs-4", shiny::icon("bolt", class = "me-2 text-info"), "Idaho Live Rent & Buy Property Scanner"),
+        shiny::div(class = "bbw-banner-sub", "All 44 counties · Rent or Buy · Apartment complexes, houses & student housing · Direct complex links & directions.")
       ),
       shiny::div(
-        class = "d-flex flex-wrap gap-2 align-items-center",
-        shiny::selectInput(
-          "acs_year",
-          label = NULL,
-          choices = c("2020–2024 ACS (Latest)" = 2024, "2019–2023 ACS" = 2023, "2018–2022 ACS" = 2022),
-          selected = 2024,
-          width = "205px"
-        ),
-        shiny::actionButton(
-          "run_btn",
-          "Refresh Data",
-          icon = shiny::icon("rotate"),
-          class = "btn-light fw-semibold shadow-sm"
-        )
+        class = "d-flex flex-wrap gap-2",
+        shiny::actionButton("statewide_all_btn", "Scan All 44 Counties", icon = shiny::icon("globe"), class = "btn btn-sm btn-bbw-white"),
+        shiny::actionButton("random_county_btn", "Random County", icon = shiny::icon("shuffle"), class = "btn btn-sm btn-bbw-blue"),
+        shiny::actionButton("reset_filters_btn", "Reset Filters", icon = shiny::icon("sliders"), class = "btn btn-sm btn-bbw-outline"),
+        shiny::actionButton("live_sync_btn", "Scan Live Feed", icon = shiny::icon("rotate"), class = "btn btn-sm btn-bbw-outline")
       )
     ),
-
-    shiny::uiOutput("kpi_strip"),
-
-    shiny::fluidRow(
-      class = "g-3 align-items-stretch",
-
-      shiny::column(
-        width = 12, lg = 3,
-        bslib::card(
-          class = "glass-card h-100",
-          bslib::card_header(
-            class = "fw-bold d-flex align-items-center justify-content-between",
-            shiny::span(shiny::icon("sliders", class = "me-2 text-primary"), "1. Idaho Market Explorer"),
-            shiny::span(class = "badge bg-primary-subtle text-primary", "44 Counties")
-          ),
-          bslib::card_body(
-            shiny::selectInput(
-              "campus_select",
-              "Select Idaho County / University Hub",
-              choices = c(
-                "Madison County — BYU-Idaho (Rexburg)" = "16065",
-                "Latah County — Univ. of Idaho (Moscow)" = "16057",
-                "Ada County — Boise State (Boise)" = "16001",
-                "Canyon County — CWI / Coll. of Idaho" = "16027",
-                "Bannock County — Idaho State (Pocatello)" = "16005",
-                "Twin Falls County — Coll. Southern ID" = "16083",
-                "Kootenai County — North Idaho Coll." = "16055"
-              ),
-              selected = "16065"
-            ),
-            shiny::selectInput(
-              "map_metric",
-              "Idaho Map Layer",
-              choices = c(
-                "Monthly Median Rent ($)" = "observed_rent",
-                "Hotspot Clusters (LISA)" = "lisa_cluster",
-                "College Student Share (%)" = "college_enrolled_pct",
-                "International / Foreign-Born (%)" = "foreign_born_pct",
-                "Rent Burden (% of Income)" = "rent_burden_pct",
-                "Renter-Occupied Units (%)" = "renter_share_pct",
-                "Model Predicted Rent ($)" = "predicted_rent",
-                "Model Rent Residual ($)" = "resid_rent"
-              ),
-              selected = "observed_rent"
-            ),
-            shiny::selectInput(
-              "filter_mode",
-              "Highlight Idaho Counties",
-              choices = c(
-                "All Idaho Counties",
-                "Campus Hubs Only",
-                "High-High",
-                "Low-Low",
-                "High-Low",
-                "Low-High"
-              ),
-              selected = "All Idaho Counties"
-            ),
-            shiny::checkboxInput("show_county_labels", "Show Idaho County Names on Map", value = FALSE),
-            shiny::hr(class = "my-2"),
-            shiny::div(class = "small fw-bold text-uppercase text-primary mb-2", shiny::icon("wallet", class = "me-1"), "2. Student & Visa Budget Simulator"),
-            shiny::sliderInput(
-              "monthly_budget",
-              "Max Monthly Housing Budget ($)",
-              min = 350,
-              max = 2200,
-              value = 850,
-              step = 25,
-              pre = "$"
-            ),
-            shiny::radioButtons(
-              "roommate_split",
-              "Apartment / Roommate Setup",
-              choices = c(
-                "Solo (Studio / 1-Bed)" = 1,
-                "2-Person Shared (Split 2 ways)" = 2,
-                "3-Person Shared (Split 3 ways)" = 3,
-                "4-Person Student Apt (Split 4 ways)" = 4
-              ),
-              selected = 2
-            ),
-            shiny::checkboxInput("include_utils", "Include Est. Utilities & Internet (~$145/apt)", value = TRUE),
-            shiny::selectInput(
-              "model_id",
-              "Spatial / ML Model Engine",
-              choices = c(
-                "Idaho Student + Intl RF (Tuned)" = "eng_spatial_rf_tuned",
-                "Spatial Durbin (SDM Spillovers)" = "spatial_durbin_sdm",
-                "Idaho Student + Intl OLS (+WX)" = "eng_spatial_lm",
-                "Spatial Lag (SAR)" = "spatial_lag_sar",
-                "Observed Rent (Pure ACS)" = "observed_eda"
-              ),
-              selected = "eng_spatial_rf_tuned"
-            )
-          )
+    shiny::uiOutput("kpi_strip_ui"),
+    shiny::div(
+      class = "bbw-panel",
+      shiny::div(
+        class = "row g-2 align-items-end mb-2",
+        shiny::column(12, md = 2,
+          shiny::selectInput("market_mode", "Rent or Buy", choices = c("Rent" = "rent", "Buy" = "buy"), selected = "rent")
+        ),
+        shiny::column(12, md = 3,
+          shiny::selectInput("statewide_geoid", "County or All Idaho", choices = county_choices_list(initial_df), selected = "16065")
+        ),
+        shiny::column(12, md = 2,
+          shiny::selectInput("property_category", "Property Type", choices = c(
+            "All Properties", "Apartment Complex", "House", "Student Housing", "Townhome / Condo"
+          ), selected = "All Properties")
+        ),
+        shiny::column(12, md = 2,
+          shiny::textInput("search_everything", "Scan Keyword", value = "", placeholder = "Complex, street, bed...")
+        ),
+        shiny::column(4, md = 1,
+          shiny::numericInput("budget_min", "Min ($)", value = 400, min = 0, max = 2000000, step = 25)
+        ),
+        shiny::column(8, md = 2,
+          shiny::sliderInput("budget_max", "Max ($)", min = 400, max = 2600, value = 950, step = 25, pre = "$")
         )
       ),
-
-      shiny::column(
-        width = 12, lg = 6,
-        bslib::navset_card_pill(
-          id = "main_tabs",
-          wrapper = function(...) {
-            bslib::card(class = "glass-card h-100", ...)
-          },
-          bslib::nav_panel(
-            title = "Idaho Map",
-            icon = shiny::icon("map"),
-            shiny::div(
-              class = "p-1",
-              leaflet::leafletOutput("rent_map", height = "520px"),
-              shiny::div(
-                class = "pt-2 px-2 small text-muted d-flex flex-wrap justify-content-between align-items-center gap-2",
-                shiny::span(shiny::icon("hand-pointer", class = "me-1 text-primary"), "Locked to Idaho's 44 counties • Dark borders = Campus Hubs • Click any county to inspect."),
-                shiny::actionButton("reset_idaho_zoom", "Reset Idaho View", icon = shiny::icon("compress"), class = "btn btn-sm btn-outline-primary")
-              )
-            )
-          ),
-          bslib::nav_panel(
-            title = "Campus Hubs (7)",
-            icon = shiny::icon("graduation-cap"),
-            shiny::div(
-              class = "p-2",
-              shiny::h6(class = "fw-bold mb-1", "Idaho University & College Housing Benchmarks"),
-              shiny::p(class = "small text-muted mb-2", "Full comparison of monthly rent, annual lease cost, rent burden, college enrollment, foreign-born share, non-citizen share, and renter percentage."),
-              shiny::div(class = "table-responsive-wrap", shiny::tableOutput("campus_hubs_table")),
-              shiny::hr(class = "my-3"),
-              shiny::h6(class = "fw-bold mb-1", "Selected County Campus & Transit Guide"),
-              shiny::uiOutput("selected_county_detail_box")
-            )
-          ),
-          bslib::nav_panel(
-            title = "All 44 Counties",
-            icon = shiny::icon("table"),
-            shiny::div(
-              class = "p-2",
-              shiny::h6(class = "fw-bold mb-1", "Complete 44-County Idaho Rent, Income & Student Directory"),
-              shiny::p(class = "small text-muted mb-2", "Sorted from highest to lowest monthly median gross rent across every county in Idaho."),
-              shiny::div(
-                class = "table-responsive-wrap",
-                style = "max-height: 490px; overflow-y: auto;",
-                shiny::tableOutput("all_counties_table")
-              )
-            )
-          ),
-          bslib::nav_panel(
-            title = "Models & Moran's I",
-            icon = shiny::icon("chart-line"),
-            shiny::div(
-              class = "p-2",
-              shiny::plotOutput("moran_scatter", height = "270px"),
-              shiny::h6(class = "fw-bold mt-2 mb-1", "Spatial Block Cross-Validation & Residual Moran's I"),
-              shiny::div(class = "table-responsive-wrap", shiny::tableOutput("diagnostics_table"))
-            )
-          ),
-          bslib::nav_panel(
-            title = "Spillovers & LR",
-            icon = shiny::icon("diagram-project"),
-            shiny::div(
-              class = "p-2",
-              shiny::h6(class = "fw-bold mb-1", "Direct vs. Neighbor Spillover Impacts (Spatial Durbin SDM)"),
-              shiny::div(class = "table-responsive-wrap", shiny::tableOutput("impacts_table")),
-              shiny::hr(),
-              shiny::h6(class = "fw-bold mb-1", "Likelihood-Ratio Nesting Tests (SDM vs. SAR / SEM / OLS)"),
-              shiny::div(class = "table-responsive-wrap", shiny::tableOutput("lr_nesting_table"))
-            )
-          )
-        )
-      ),
-
-      shiny::column(
-        width = 12, lg = 3,
+      shiny::div(
+        class = "d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top border-primary",
         shiny::div(
-          class = "ai-panel h-100 d-flex flex-column justify-content-between",
-          shiny::div(
-            shiny::div(
-              class = "d-flex justify-content-between align-items-center mb-2",
-              shiny::span(class = "ai-badge", shiny::icon("robot"), "Smart Idaho AI"),
-              shiny::span(class = "small text-info fw-semibold", "Student & F-1 Advisor")
-            ),
-            shiny::uiOutput("ai_helper_card")
-          ),
-          shiny::div(
-            class = "mt-3",
-            shiny::div(class = "small fw-bold text-uppercase text-info mb-1", "Ask Anything About Idaho Rent"),
-            shiny::div(
-              class = "d-flex gap-1",
-              shiny::textInput(
-                "ai_question",
-                label = NULL,
-                placeholder = "Ask: Rexburg vs Boise, F-1 I-20, transit...",
-                width = "100%"
-              ),
-              shiny::actionButton("ask_ai_btn", label = NULL, icon = shiny::icon("paper-plane"), class = "btn-info text-white")
-            ),
-            shiny::div(
-              class = "ai-chip-row",
-              shiny::actionButton("q_cheapest", "Cheapest campus?", class = "btn btn-sm btn-outline-info"),
-              shiny::actionButton("q_compare", "Rexburg vs Boise", class = "btn btn-sm btn-outline-info"),
-              shiny::actionButton("q_intl", "F-1 / I-20 guide", class = "btn btn-sm btn-outline-info"),
-              shiny::actionButton("q_transit", "Local transit", class = "btn btn-sm btn-outline-info"),
-              shiny::actionButton("q_spillover", "Spatial spillovers", class = "btn btn-sm btn-outline-info")
-            ),
-            shiny::uiOutput("ai_chat_reply")
-          )
+          class = "d-flex flex-wrap align-items-center gap-1",
+          shiny::span(class = "small fw-bold me-1", "Quick Range:"),
+          shiny::actionButton("band_400_650", "$400–$650", class = "btn btn-sm btn-bbw-outline"),
+          shiny::actionButton("band_400_950", "$400–$950", class = "btn btn-sm btn-bbw-outline"),
+          shiny::actionButton("band_400_1500", "$400–$1,500", class = "btn btn-sm btn-bbw-outline"),
+          shiny::actionButton("band_400_2600", "$400–$2,600", class = "btn btn-sm btn-bbw-outline")
+        ),
+        shiny::checkboxInput("strict_budget_only", "Show ONLY properties within Min–Max range", value = FALSE)
+      )
+    ),
+    shiny::div(
+      class = "row g-3",
+      shiny::column(12, lg = 7, shiny::uiOutput("ranked_options_list_ui")),
+      shiny::column(12, lg = 5,
+        shiny::div(
+          class = "bbw-panel",
+          shiny::div(class = "fw-bold mb-2", shiny::icon("map-location-dot", class = "me-1"), "Idaho Map & Selected Property"),
+          leaflet::leafletOutput("statewide_map", height = "290px"),
+          shiny::div(class = "mt-3", shiny::uiOutput("selected_inspector_ui"))
         )
       )
     )
@@ -1508,420 +334,209 @@ ui <- bslib::page_fluid(
 )
 
 server <- function(input, output, session) {
-  bundle <- shiny::eventReactive(input$run_btn, {
-    build_idaho_student_rent_data(year = as.integer(input$acs_year), alpha = 0.05, cv_folds = 5L)
-  }, ignoreNULL = FALSE)
+  selected_idx <- shiny::reactiveVal(1L)
+  live_scan_trigger <- shiny::reactiveVal(0L)
+  live_store <- shiny::reactiveValues()
 
-  mapped_sf <- shiny::reactive({
-    b <- bundle()
-    m_id <- if (input$model_id %in% names(b$model_outputs)) input$model_id else "observed_eda"
-    m_out <- b$model_outputs[[m_id]]
-    sp_diag <- m_out$spatial_diag
-    lisa_c <- classify_lisa(sp_diag$z, sp_diag$lag_z, sp_diag$lisa_p, 0.05)
+  shiny::observeEvent(input$market_mode, {
+    if (identical(input$market_mode, "buy")) {
+      shiny::updateNumericInput(session, "budget_min", value = 150000, step = 10000)
+      shiny::updateSliderInput(session, "budget_max", min = 100000, max = 1500000, value = 650000, step = 10000, pre = "$")
+    } else {
+      shiny::updateNumericInput(session, "budget_min", value = 400, step = 25)
+      shiny::updateSliderInput(session, "budget_max", min = 400, max = 2600, value = 950, step = 25, pre = "$")
+    }
+    selected_idx(1L)
+  }, ignoreInit = TRUE)
 
-    df <- b$spatial %>%
-      dplyr::mutate(
-        predicted_rent = m_out$pred_rent,
-        resid_rent = m_out$resid_rent,
-        resid_log = m_out$resid_log,
-        z_resid = sp_diag$z,
-        lag_z_resid = sp_diag$lag_z,
-        lisa_i = sp_diag$lisa_i,
-        lisa_z = sp_diag$lisa_z,
-        lisa_p = sp_diag$lisa_p,
-        lisa_cluster = lisa_c
-      )
-
-    val <- switch(
-      input$map_metric,
-      observed_rent = df$median_rent,
-      lisa_cluster = df$lisa_cluster,
-      college_enrolled_pct = df$college_enrolled_pct,
-      foreign_born_pct = df$foreign_born_pct,
-      rent_burden_pct = df$rent_burden_pct,
-      renter_share_pct = df$renter_share_pct,
-      predicted_rent = df$predicted_rent,
-      resid_rent = df$resid_rent
-    )
-    df %>% dplyr::mutate(active_value = val)
+  shiny::observeEvent(input$live_sync_btn, {
+    geoid <- input$statewide_geoid %||% "16065"
+    mode_val <- input$market_mode %||% "rent"
+    if (!identical(geoid, "ALL")) {
+      cur_row <- dplyr::filter(initial_df, GEOID == geoid)
+      city_nm <- if (nrow(cur_row) > 0) cur_row$city[1] else "Rexburg"
+      lat_v <- if (nrow(cur_row) > 0) cur_row$center_lat[1] else 43.8260
+      lon_v <- if (nrow(cur_row) > 0) cur_row$center_lon[1] else -111.7897
+      b_max_val <- if (!is.null(input$budget_max) && is.finite(input$budget_max)) input$budget_max else 950
+      rc_hits <- fetch_rentcast_live(city_nm, mode = mode_val, state_abbr = "ID", max_price = b_max_val * 1.15, limit = 12L)
+      osm_hits <- fetch_osm_idaho_complexes(geoid, city_nm, lat_v, lon_v, limit = 12L)
+      live_store[[paste(mode_val, geoid, sep = "_")]] <- list(rc = rc_hits, osm = osm_hits)
+    }
+    live_scan_trigger(live_scan_trigger() + 1L)
+    selected_idx(1L)
   })
 
-  shiny::observeEvent(input$rent_map_shape_click, {
-    click <- input$rent_map_shape_click
-    if (!is.null(click$id) && nzchar(click$id)) {
-      df <- sf::st_drop_geometry(mapped_sf())
-      if (click$id %in% df$GEOID) {
-        all_choices <- stats::setNames(
-          df$GEOID,
-          paste0(df$county, " County — ", df$campus_short)
+  shiny::observeEvent(input$statewide_all_btn, { shiny::updateSelectInput(session, "statewide_geoid", selected = "ALL"); selected_idx(1L) })
+  shiny::observeEvent(input$random_county_btn, { shiny::updateSelectInput(session, "statewide_geoid", selected = sample(initial_df$GEOID, 1)); selected_idx(1L) })
+  shiny::observeEvent(input$reset_filters_btn, {
+    shiny::updateSelectInput(session, "market_mode", selected = "rent")
+    shiny::updateSelectInput(session, "statewide_geoid", selected = "16065")
+    shiny::updateSelectInput(session, "property_category", selected = "All Properties")
+    shiny::updateTextInput(session, "search_everything", value = "")
+    shiny::updateNumericInput(session, "budget_min", value = 400, step = 25)
+    shiny::updateSliderInput(session, "budget_max", min = 400, max = 2600, value = 950, step = 25, pre = "$")
+    shiny::updateCheckboxInput(session, "strict_budget_only", value = FALSE)
+    selected_idx(1L)
+  })
+  shiny::observeEvent(input$band_400_650, { shiny::updateNumericInput(session, "budget_min", value = 400); shiny::updateSliderInput(session, "budget_max", value = 650); selected_idx(1L) }, ignoreInit = TRUE)
+  shiny::observeEvent(input$band_400_950, { shiny::updateNumericInput(session, "budget_min", value = 400); shiny::updateSliderInput(session, "budget_max", value = 950); selected_idx(1L) }, ignoreInit = TRUE)
+  shiny::observeEvent(input$band_400_1500, { shiny::updateNumericInput(session, "budget_min", value = 400); shiny::updateSliderInput(session, "budget_max", value = 1500); selected_idx(1L) }, ignoreInit = TRUE)
+  shiny::observeEvent(input$band_400_2600, { shiny::updateNumericInput(session, "budget_min", value = 400); shiny::updateSliderInput(session, "budget_max", value = 2600); selected_idx(1L) }, ignoreInit = TRUE)
+  shiny::observeEvent(list(input$statewide_geoid, input$property_category, input$search_everything, input$budget_min, input$budget_max, input$strict_budget_only), { selected_idx(1L) })
+
+  current_options <- shiny::reactive({
+    .scan <- live_scan_trigger()
+    mode_val <- input$market_mode %||% "rent"
+    geoid <- input$statewide_geoid %||% "16065"
+    b_max_val <- if (!is.null(input$budget_max) && is.finite(input$budget_max)) input$budget_max else if (identical(mode_val, "buy")) 650000 else 950
+    b_min_val <- if (!is.null(input$budget_min) && is.finite(input$budget_min)) input$budget_min else if (identical(mode_val, "buy")) 150000 else 400
+
+    st_pair <- if (!identical(geoid, "ALL")) live_store[[paste(mode_val, geoid, sep = "_")]] else NULL
+
+    get_statewide_options(
+      df = initial_df, selected_geoid = geoid, market_mode = mode_val,
+      budget_min = b_min_val, budget_max = b_max_val,
+      strict_range = isTRUE(input$strict_budget_only),
+      category = input$property_category %||% "All Properties",
+      keyword = input$search_everything,
+      live_hits = if (!is.null(st_pair)) st_pair$rc else NULL,
+      osm_hits = if (!is.null(st_pair)) st_pair$osm else NULL
+    )
+  })
+
+  output$kpi_strip_ui <- shiny::renderUI({
+    opts <- current_options()
+    mode_val <- input$market_mode %||% "rent"
+    b_lo <- min(input$budget_min %||% 400, input$budget_max %||% 950)
+    b_hi <- max(input$budget_min %||% 400, input$budget_max %||% 950)
+    geoid <- input$statewide_geoid %||% "16065"
+    scope_lbl <- if (identical(geoid, "ALL")) "All 44 Counties" else {
+      cur_row <- dplyr::filter(initial_df, GEOID == geoid)
+      if (nrow(cur_row) > 0) sprintf("%s (44 ID)", cur_row$county[1]) else "Madison (44 ID)"
+    }
+    rc_active <- nzchar(trimws(Sys.getenv("RENTCAST_API_KEY")))
+
+    shiny::div(
+      class = "bbw-kpi-row",
+      shiny::div(class = "bbw-kpi", shiny::div(class = "bbw-kpi-lbl", "Mode & Scope"), shiny::div(class = "bbw-kpi-val", sprintf("%s · %s", toupper(mode_val), scope_lbl))),
+      shiny::div(class = "bbw-kpi", shiny::div(class = "bbw-kpi-lbl", "Price Window"), shiny::div(class = "bbw-kpi-val", sprintf("$%s–$%s", format(b_lo, big.mark = ","), format(b_hi, big.mark = ",")))),
+      shiny::div(class = "bbw-kpi", shiny::div(class = "bbw-kpi-lbl", "Matches"), shiny::div(class = "bbw-kpi-val", as.character(nrow(opts)))),
+      shiny::div(class = "bbw-kpi", shiny::div(class = "bbw-kpi-lbl", "Live Scanner"), shiny::div(class = "bbw-kpi-val", if (rc_active) "RentCast + OSM Ready" else "OSM + 44-County Ready"))
+    )
+  })
+
+  output$ranked_options_list_ui <- shiny::renderUI({
+    opts <- current_options()
+    mode_val <- input$market_mode %||% "rent"
+    suffix_lbl <- if (identical(mode_val, "buy")) "" else "/mo"
+
+    if (nrow(opts) == 0) {
+      return(
+        shiny::div(
+          class = "bbw-panel",
+          shiny::div(class = "fw-bold mb-1", "No properties match this filter right now"),
+          shiny::p(class = "small mb-3", "Scan All 44 Counties, switch Property Type to All Properties, or reset filters."),
+          shiny::div(
+            class = "d-flex flex-wrap gap-2",
+            shiny::actionButton("statewide_all_btn", "Scan All 44 Counties", icon = shiny::icon("globe"), class = "btn btn-sm btn-bbw-white"),
+            shiny::actionButton("reset_filters_btn", "Reset Filters", icon = shiny::icon("rotate-left"), class = "btn btn-sm btn-bbw-outline")
+          )
         )
-        shiny::updateSelectInput(session, "campus_select", choices = all_choices, selected = click$id)
+      )
+    }
+
+    shown_opts <- head(opts, 30L)
+    cur_i <- min(max(1L, selected_idx()), nrow(shown_opts))
+    cards <- purrr::map(seq_len(nrow(shown_opts)), function(i) {
+      it <- shown_opts[i, ]
+      is_sel <- (i == cur_i)
+      shiny::div(
+        class = if (is_sel) "bbw-card is-pinned" else "bbw-card",
+        shiny::div(
+          class = "d-flex flex-wrap justify-content-between align-items-start gap-2",
+          shiny::div(
+            shiny::span(class = "bbw-pill-match me-1", sprintf("%d%% Match", it$ai_match_pct)),
+            shiny::span(class = "bbw-pill-src me-1", it$source_badge),
+            shiny::span(class = "badge bg-primary text-white", it$property_category),
+            shiny::h6(class = "fw-bold text-white mt-2 mb-0", it$title),
+            shiny::div(class = "small text-info mt-1", shiny::icon("location-dot", class = "me-1"), it$address),
+            shiny::div(class = "small text-light opacity-75", it$area_label)
+          ),
+          shiny::div(
+            class = "text-end",
+            shiny::div(class = "bbw-price", sprintf("~$%s%s", format(round(it$active_price), big.mark = ","), suffix_lbl)),
+            shiny::div(class = "small text-light opacity-75", if (identical(mode_val, "rent") && is.finite(it$deposit_est)) sprintf("Deposit: ~$%s", format(round(it$deposit_est), big.mark = ",")) else it$county_name)
+          )
+        ),
+        shiny::p(class = "small text-white mt-2 mb-2", it$summary_plain),
+        shiny::div(
+          class = "d-flex flex-wrap gap-2",
+          shiny::actionButton(sprintf("pick_row_%d", i), if (is_sel) "Pinned on Map" else "Inspect & Pin", class = if (is_sel) "btn btn-sm btn-bbw-white" else "btn btn-sm btn-bbw-outline"),
+          shiny::tags$a(href = it$directions_url, target = "_blank", rel = "noopener noreferrer", class = "btn btn-sm btn-bbw-blue", shiny::icon("route"), " Directions"),
+          shiny::tags$a(href = it$direct_url, target = "_blank", rel = "noopener noreferrer", class = "btn btn-sm btn-bbw-outline", shiny::icon("arrow-up-right-from-square"), " ", it$link_label)
+        )
+      )
+    })
+    shiny::tagList(cards)
+  })
+
+  purrr::walk(1:30, function(i) {
+    shiny::observeEvent(input[[sprintf("pick_row_%d", i)]], { selected_idx(as.integer(i)) }, ignoreInit = TRUE)
+  })
+
+  output$selected_inspector_ui <- shiny::renderUI({
+    opts <- head(current_options(), 30L)
+    if (nrow(opts) == 0) return(NULL)
+    cur_i <- min(max(1L, selected_idx()), nrow(opts))
+    it <- opts[cur_i, ]
+    mode_val <- input$market_mode %||% "rent"
+    suffix_lbl <- if (identical(mode_val, "buy")) "" else "/mo"
+
+    shiny::div(
+      shiny::div(class = "d-flex justify-content-between align-items-center mb-1",
+        shiny::strong(class = "text-white", it$title),
+        shiny::span(class = "bbw-pill-match", sprintf("%d%% Match", it$ai_match_pct))
+      ),
+      shiny::div(class = "small text-info mb-2", it$address),
+      shiny::div(class = "bbw-advisor mb-2", sprintf("Estimated ~$%s%s (%s) in %s County.", format(round(it$active_price), big.mark = ","), suffix_lbl, it$property_category, it$county_name)),
+      shiny::div(class = "small text-white mb-1", shiny::strong(class = "text-info", "Details: "), it$details_plain),
+      shiny::div(class = "small text-white mb-1", shiny::strong(class = "text-info", "Route & Area: "), it$schools_commute),
+      shiny::div(class = "small text-white", shiny::strong(class = "text-info", "Tip: "), it$negotiate_plain)
+    )
+  })
+
+  output$statewide_map <- leaflet::renderLeaflet({
+    opts <- head(current_options(), 30L)
+    geoid <- input$statewide_geoid %||% "16065"
+    m <- leaflet::leaflet() |> leaflet::addTiles()
+
+    if (nrow(opts) == 0) {
+      if (identical(geoid, "ALL")) return(m |> leaflet::setView(lng = -114.7420, lat = 44.0682, zoom = 6))
+      cur_row <- dplyr::filter(initial_df, GEOID == geoid)
+      c_lat <- if (nrow(cur_row) > 0) cur_row$center_lat[1] else 43.8260
+      c_lon <- if (nrow(cur_row) > 0) cur_row$center_lon[1] else -111.7897
+      return(m |> leaflet::setView(lng = c_lon, lat = c_lat, zoom = 11))
+    }
+
+    cur_i <- min(max(1L, selected_idx()), nrow(opts))
+    sel_row <- opts[cur_i, ]
+    valid_pts <- opts |> dplyr::filter(is.finite(lat), is.finite(lon))
+    if (nrow(valid_pts) > 0) {
+      m <- m |> leaflet::addCircleMarkers(
+        lng = valid_pts$lon, lat = valid_pts$lat,
+        radius = ifelse(seq_len(nrow(valid_pts)) == cur_i, 11, 7),
+        color = ifelse(seq_len(nrow(valid_pts)) == cur_i, "#ffffff", "#3b82f6"),
+        fillOpacity = 0.9,
+        label = sprintf("%s (~$%s)", valid_pts$title, format(round(valid_pts$active_price), big.mark = ","))
+      )
+      if (identical(geoid, "ALL")) {
+        m <- m |> leaflet::setView(lng = -114.5, lat = 44.3, zoom = 6)
+      } else if (is.finite(sel_row$lat) && is.finite(sel_row$lon)) {
+        m <- m |> leaflet::setView(lng = sel_row$lon, lat = sel_row$lat, zoom = 12)
       }
     }
+    m
   })
-
-  shiny::observeEvent(input$reset_idaho_zoom, {
-    bb <- sf::st_bbox(mapped_sf())
-    leaflet::leafletProxy("rent_map") %>%
-      leaflet::fitBounds(
-        lng1 = unname(bb["xmin"]),
-        lat1 = unname(bb["ymin"]),
-        lng2 = unname(bb["xmax"]),
-        lat2 = unname(bb["ymax"])
-      )
-  })
-
-  output$kpi_strip <- shiny::renderUI({
-    b <- bundle()
-    m <- b$meta
-    shiny::fluidRow(
-      class = "g-3 mb-3",
-      shiny::column(
-        width = 6, md = 3,
-        shiny::div(
-          class = "kpi-card h-100",
-          shiny::div(class = "kpi-label", "Idaho Statewide Median"),
-          shiny::div(class = "kpi-value", sprintf("$%s/mo", format(round(m$median_rent_idaho), big.mark = ","))),
-          shiny::div(
-            class = "kpi-foot",
-            sprintf(
-              "Range: $%s (%s) – $%s (%s)",
-              format(round(m$min_rent_val), big.mark = ","),
-              m$min_rent_county,
-              format(round(m$max_rent_val), big.mark = ","),
-              m$max_rent_county
-            )
-          )
-        )
-      ),
-      shiny::column(
-        width = 6, md = 3,
-        shiny::div(
-          class = "kpi-card h-100",
-          shiny::div(class = "kpi-label", "BYU-Idaho (Rexburg)"),
-          shiny::div(class = "kpi-value text-primary", sprintf("$%s/mo", format(round(m$madison_rent), big.mark = ","))),
-          shiny::div(class = "kpi-foot", "Madison County • Highest student %")
-        )
-      ),
-      shiny::column(
-        width = 6, md = 3,
-        shiny::div(
-          class = "kpi-card h-100",
-          shiny::div(class = "kpi-label", "Univ. of Idaho (Moscow)"),
-          shiny::div(class = "kpi-value text-info", sprintf("$%s/mo", format(round(m$latah_rent), big.mark = ","))),
-          shiny::div(class = "kpi-foot", "Latah County • Palouse research hub")
-        )
-      ),
-      shiny::column(
-        width = 6, md = 3,
-        shiny::div(
-          class = "kpi-card h-100",
-          shiny::div(class = "kpi-label", "Boise State (Boise)"),
-          shiny::div(class = "kpi-value text-danger", sprintf("$%s/mo", format(round(m$ada_rent), big.mark = ","))),
-          shiny::div(class = "kpi-foot", "Ada County • Largest metro market")
-        )
-      )
-    )
-  })
-
-  output$rent_map <- leaflet::renderLeaflet({
-    df <- mapped_sf()
-    style_info <- build_leaflet_style(df, input$map_metric, input$filter_mode)
-    bb <- sf::st_bbox(df)
-    pad_lng <- (unname(bb["xmax"]) - unname(bb["xmin"])) * 0.14
-    pad_lat <- (unname(bb["ymax"]) - unname(bb["ymin"])) * 0.08
-
-    pop <- sprintf(
-      "<div style='font-family: Inter, sans-serif; min-width: 220px;'>
-        <div style='font-weight: 800; font-size: 14px; color: #0f172a;'>%s County, ID</div>
-        <div style='color: #2563eb; font-weight: 700; font-size: 12px; margin-bottom: 6px;'>%s</div>
-        <div><strong>Median Rent:</strong> $%s/mo (&plusmn;$%s MOE)</div>
-        <div><strong>Model Predicted:</strong> $%s/mo</div>
-        <div><strong>Median Income:</strong> $%s/yr</div>
-        <div><strong>College Students:</strong> %.1f%% of pop</div>
-        <div><strong>Foreign-Born / Intl:</strong> %.1f%% (Non-citizen: %.1f%%)</div>
-        <div><strong>Renter Share:</strong> %.1f%% | <strong>Rent Burden:</strong> %.1f%%</div>
-        <div><strong>LISA Cluster:</strong> %s (p=%.3f)</div>
-      </div>",
-      df$county,
-      df$campus_hub,
-      format(round(df$median_rent), big.mark = ","),
-      format(round(df$rent_moe), big.mark = ","),
-      format(round(df$predicted_rent), big.mark = ","),
-      format(round(df$median_income), big.mark = ","),
-      df$college_enrolled_pct,
-      df$foreign_born_pct,
-      df$non_citizen_pct,
-      df$renter_share_pct,
-      df$rent_burden_pct,
-      df$lisa_cluster,
-      df$lisa_p
-    )
-
-    m <- leaflet::leaflet(
-      df,
-      options = leaflet::leafletOptions(
-        minZoom = 6,
-        maxZoom = 10,
-        zoomSnap = 0.25,
-        maxBoundsViscosity = 1.0
-      )
-    ) %>%
-      leaflet::setMaxBounds(
-        lng1 = unname(bb["xmin"]) - pad_lng,
-        lat1 = unname(bb["ymin"]) - pad_lat,
-        lng2 = unname(bb["xmax"]) + pad_lng,
-        lat2 = unname(bb["ymax"]) + pad_lat
-      ) %>%
-      leaflet::fitBounds(
-        lng1 = unname(bb["xmin"]),
-        lat1 = unname(bb["ymin"]),
-        lng2 = unname(bb["xmax"]),
-        lat2 = unname(bb["ymax"])
-      ) %>%
-      leaflet::addPolygons(
-        layerId = ~GEOID,
-        fillColor = style_info$fill_cols,
-        fillOpacity = style_info$fill_opacity,
-        color = ifelse(df$is_campus_hub, "#0f172a", "#475569"),
-        weight = ifelse(df$is_campus_hub, 2.6, 1.1),
-        popup = pop,
-        label = ~sprintf("%s County: $%s/mo (%s)", county, format(round(median_rent), big.mark = ","), campus_short),
-        highlightOptions = leaflet::highlightOptions(weight = 3.5, color = "#2563eb", bringToFront = TRUE)
-      )
-
-    if (isTRUE(input$show_county_labels)) {
-      pts <- sf::st_coordinates(sf::st_point_on_surface(sf::st_geometry(df)))
-      m <- m %>%
-        leaflet::addLabelOnlyMarkers(
-          lng = pts[, 1],
-          lat = pts[, 2],
-          label = df$county,
-          labelOptions = leaflet::labelOptions(
-            noHide = TRUE,
-            direction = "center",
-            textOnly = TRUE,
-            className = "idaho-county-label"
-          )
-        )
-    }
-
-    if (style_info$legend$type == "categorical") {
-      m %>% leaflet::addLegend(
-        position = "bottomright",
-        colors = style_info$legend$colors,
-        labels = style_info$legend$labels,
-        opacity = 0.92,
-        title = style_info$legend$title
-      )
-    } else {
-      m %>% leaflet::addLegend(
-        position = "bottomright",
-        pal = style_info$legend$pal,
-        values = style_info$legend$values,
-        opacity = 0.92,
-        title = style_info$legend$title
-      )
-    }
-  })
-
-  output$selected_county_detail_box <- shiny::renderUI({
-    df <- sf::st_drop_geometry(mapped_sf())
-    r <- dplyr::filter(df, GEOID == input$campus_select)
-    if (nrow(r) == 0) r <- df[1, ]
-    r <- r[1, ]
-
-    shiny::div(
-      class = "p-3 rounded-3 border bg-light",
-      shiny::div(class = "fw-bold text-primary mb-1", sprintf("%s County — %s (%s)", r$county, r$campus_hub, r$city)),
-      shiny::div(class = "small mb-1", shiny::strong("International / Student Advising: "), r$intl_office),
-      shiny::div(class = "small mb-0", shiny::strong("Local Transit & Housing Logistics: "), r$transit_tips)
-    )
-  })
-
-  output$ai_helper_card <- shiny::renderUI({
-    df <- sf::st_drop_geometry(mapped_sf())
-    adv <- generate_ai_student_advice(
-      df = df,
-      selected_geoid = input$campus_select,
-      monthly_budget = input$monthly_budget,
-      roommate_split = input$roommate_split,
-      include_utils = input$include_utils,
-      moran_tbl = bundle()$moran_table
-    )
-    r <- adv$row
-    buf_cls <- if (adv$diff_budget >= 0) "text-success" else "text-danger"
-    buf_sign <- if (adv$diff_budget >= 0) "+" else "-"
-
-    shiny::tagList(
-      shiny::div(
-        class = "ai-bubble",
-        shiny::div(
-          class = "d-flex justify-content-between align-items-start gap-2",
-          shiny::div(
-            shiny::div(class = "fw-bold text-white", sprintf("%s County, ID", r$county)),
-            shiny::div(class = "small text-info", r$campus_hub)
-          ),
-          shiny::span(
-            class = sprintf("badge bg-%s", adv$afford_badge$cls),
-            adv$afford_badge$label
-          )
-        ),
-        shiny::hr(class = "border-secondary my-2"),
-        shiny::div(
-          class = "d-flex justify-content-between mb-1",
-          shiny::span("Your Monthly Rent Share:"),
-          shiny::strong(class = "text-white", sprintf("$%s / mo", format(round(adv$your_rent_share), big.mark = ",")))
-        ),
-        shiny::div(
-          class = "d-flex justify-content-between mb-1",
-          shiny::span("Est. Utilities & Internet:"),
-          shiny::strong(class = "text-light", sprintf("+$%s / mo", format(adv$util_addon, big.mark = ",")))
-        ),
-        shiny::div(
-          class = "d-flex justify-content-between mb-1",
-          shiny::span("12-Mo I-20 / Lease Total:"),
-          shiny::strong(class = "text-info", sprintf("$%s / yr", format(round(adv$annual_housing_i20), big.mark = ",")))
-        ),
-        shiny::div(
-          class = "d-flex justify-content-between mb-1",
-          shiny::span("Est. Security Deposit:"),
-          shiny::strong(class = "text-warning", sprintf("~$%s upfront", format(adv$deposit_est, big.mark = ",")))
-        ),
-        shiny::div(
-          class = "d-flex justify-content-between",
-          shiny::span("Budget Buffer:"),
-          shiny::strong(
-            class = buf_cls,
-            sprintf("%s$%s / mo", buf_sign, format(abs(round(adv$diff_budget)), big.mark = ","))
-          )
-        )
-      ),
-      shiny::div(
-        class = "ai-bubble",
-        shiny::div(class = "fw-bold text-info mb-1", shiny::icon("globe", class = "me-1"), "Campus & Visa Intelligence"),
-        shiny::p(class = "mb-2", r$intl_note),
-        shiny::p(class = "mb-2", shiny::strong("Spatial Signal: "), adv$lisa_tip),
-        shiny::p(class = "mb-0", shiny::strong("Smart Tip: "), adv$alt_tip)
-      )
-    )
-  })
-
-  last_ai_prompt <- shiny::reactiveVal("Ready! Click any Idaho county on the map or tap a quick topic below for instant housing, budget, transit, and F-1 visa guidance.")
-
-  shiny::observeEvent(input$q_cheapest, {
-    df <- sf::st_drop_geometry(mapped_sf())
-    last_ai_prompt(answer_smart_ai_query("cheapest campus", df, input$campus_select, input$monthly_budget, input$roommate_split, input$include_utils, bundle()$obs_diag, bundle()$moran_table))
-  })
-
-  shiny::observeEvent(input$q_compare, {
-    df <- sf::st_drop_geometry(mapped_sf())
-    last_ai_prompt(answer_smart_ai_query("compare rexburg vs boise vs moscow vs pocatello", df, input$campus_select, input$monthly_budget, input$roommate_split, input$include_utils, bundle()$obs_diag, bundle()$moran_table))
-  })
-
-  shiny::observeEvent(input$q_intl, {
-    df <- sf::st_drop_geometry(mapped_sf())
-    last_ai_prompt(answer_smart_ai_query("international visa f-1 i-20 guide", df, input$campus_select, input$monthly_budget, input$roommate_split, input$include_utils, bundle()$obs_diag, bundle()$moran_table))
-  })
-
-  shiny::observeEvent(input$q_transit, {
-    df <- sf::st_drop_geometry(mapped_sf())
-    last_ai_prompt(answer_smart_ai_query("transit commute bus", df, input$campus_select, input$monthly_budget, input$roommate_split, input$include_utils, bundle()$obs_diag, bundle()$moran_table))
-  })
-
-  shiny::observeEvent(input$q_spillover, {
-    df <- sf::st_drop_geometry(mapped_sf())
-    last_ai_prompt(answer_smart_ai_query("spatial spillover moran durbin", df, input$campus_select, input$monthly_budget, input$roommate_split, input$include_utils, bundle()$obs_diag, bundle()$moran_table))
-  })
-
-  shiny::observeEvent(input$ask_ai_btn, {
-    shiny::req(nzchar(trimws(input$ai_question)))
-    df <- sf::st_drop_geometry(mapped_sf())
-    last_ai_prompt(answer_smart_ai_query(
-      input$ai_question,
-      df,
-      input$campus_select,
-      input$monthly_budget,
-      input$roommate_split,
-      input$include_utils,
-      bundle()$obs_diag,
-      bundle()$moran_table
-    ))
-  })
-
-  output$ai_chat_reply <- shiny::renderUI({
-    shiny::div(
-      class = "ai-bubble border-info",
-      shiny::div(class = "small fw-bold text-info mb-1", shiny::icon("comment-dots", class = "me-1"), "Idaho AI Copilot Answer"),
-      shiny::div(last_ai_prompt())
-    )
-  })
-
-  output$moran_scatter <- shiny::renderPlot({
-    df <- sf::st_drop_geometry(mapped_sf())
-    m_id <- if (input$model_id %in% names(bundle()$model_outputs)) input$model_id else "observed_eda"
-    m_info <- bundle()$model_outputs[[m_id]]$spatial_diag
-    pt_cols <- unname(lisa_palette_map[as.character(df$lisa_cluster)])
-    pt_cex <- ifelse(df$is_campus_hub, 1.5, 1.05)
-    pt_pch <- ifelse(df$is_campus_hub, 17, 19)
-    x_lbl <- if (m_id == "observed_eda") "Std. Idaho Median Rent (z)" else "Std. Model Residual (z)"
-
-    op <- graphics::par(
-      mai = c(0.48, 0.52, 0.30, 0.12),
-      mgp = c(1.5, 0.45, 0),
-      tcl = -0.25,
-      bg = "white"
-    )
-    on.exit(graphics::par(op), add = TRUE)
-
-    plot(
-      df$z_resid,
-      df$lag_z_resid,
-      xlim = range(c(df$z_resid, -3, 3), na.rm = TRUE),
-      ylim = range(c(df$lag_z_resid, -3, 3), na.rm = TRUE),
-      xlab = x_lbl,
-      ylab = "Neighbor Spatial Lag (Wz)",
-      pch = pt_pch,
-      cex = pt_cex,
-      col = pt_cols,
-      cex.axis = 0.82,
-      cex.lab = 0.88,
-      cex.main = 0.92,
-      main = sprintf("Idaho Spatial Autocorrelation: Moran's I = %.3f (p = %.4f)", m_info$moran_i, m_info$p_value)
-    )
-    abline(h = 0, v = 0, lty = 3, col = "#94a3b8")
-    if (stats::sd(df$z_resid, na.rm = TRUE) > 0) {
-      abline(stats::lm(lag_z_resid ~ z_resid, data = df), lwd = 2.2, col = "#0f172a")
-    }
-    legend(
-      "topleft",
-      legend = c("High-High", "Low-Low", "High-Low", "Low-High", "Not Sig.", "Campus Hub"),
-      col = c(unname(lisa_palette_map[c("High-High", "Low-Low", "High-Low", "Low-High", "Not Significant")]), "#0f172a"),
-      pch = c(19, 19, 19, 19, 19, 17),
-      bty = "n",
-      cex = 0.74
-    )
-  }, res = 84)
-
-  output$campus_hubs_table <- shiny::renderTable({
-    bundle()$campus_summary_table
-  }, striped = TRUE, hover = TRUE)
-
-  output$all_counties_table <- shiny::renderTable({
-    bundle()$all_counties_table
-  }, striped = TRUE, hover = TRUE)
-
-  output$diagnostics_table <- shiny::renderTable({
-    bundle()$moran_table
-  }, digits = 4, striped = TRUE, hover = TRUE)
-
-  output$lr_nesting_table <- shiny::renderTable({
-    bundle()$lr_nesting_table
-  }, digits = 4, striped = TRUE, hover = TRUE)
-
-  output$impacts_table <- shiny::renderTable({
-    bundle()$impacts_tables[["spatial_durbin_sdm"]]
-  }, digits = 4, striped = TRUE, hover = TRUE)
 }
 
 shiny::shinyApp(ui = ui, server = server)

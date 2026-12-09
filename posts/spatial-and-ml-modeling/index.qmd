@@ -4,6 +4,7 @@ description: "Using the free U.S. Census Bureau API and tidycensus for spatial h
 author: "Shengbe Koker"
 date: "2026-12-08"
 categories: [Senior Project, Spatial Analysis, Machine Learning, tidymodels, R]
+image: ../../profile.jpg
 ---
 
 ## Live ACS Housing Map & Model Benchmark (`tidycensus` + `tidymodels`)

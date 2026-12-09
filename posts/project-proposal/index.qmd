@@ -4,6 +4,7 @@ description: "A comprehensive overview of my senior capstone project evaluating 
 author: "Shengbe Koker"
 date: "2026-09-22"
 categories: [Senior Project, Proposal, Real Estate Analytics, Machine Learning, R]
+image: ../../profile.jpg
 ---
 
 ::: callout-note

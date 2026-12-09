@@ -8,6 +8,7 @@ format:
   html:
     toc: true
     code-fold: true
+image: ../../profile.jpg
 ---
 
 ## Executive Summary & Motivation
