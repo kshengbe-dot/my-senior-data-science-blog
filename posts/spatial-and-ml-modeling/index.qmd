@@ -1,23 +1,140 @@
+---
+title: "Spatial Mapping & Valuation Models: Moving Into Phase 2"
+description: "Using the free U.S. Census Bureau API and tidycensus for spatial housing analysis, interactive leaflet mapping, and tidymodels benchmarks."
+author: "Shengbe Koker"
+date: "2026-12-08"
+categories: [Senior Project, Spatial Analysis, Machine Learning, tidymodels, R]
+---
 
-## Spatial Residual Moran I Check (`spdep`)
+## Live ACS Housing Map & Model Benchmark (`tidycensus` + `tidymodels`)
 
 ```{r}
-#| label: moran-residual-check
+#| label: live-acs-spatial-ml
 #| message: false
 #| warning: false
 
-acs_sf <- acs_housing |> dplyr::filter(!is.na(median_rent), !is.na(median_income))
-nb_q <- spdep::poly2nb(acs_sf, queen = TRUE, snap = 1e-4)
-has_no_nb <- which(spdep::card(nb_q) == 0)
-if (length(has_no_nb) > 0) {
-  coords <- sf::st_coordinates(sf::st_centroid(sf::st_geometry(acs_sf)))
-  knn_nb <- spdep::knn2nb(spdep::knearneigh(coords, k = 1))
-  for (idx in has_no_nb) nb_q[[idx]] <- knn_nb[[idx]]
+library(tidyverse)
+library(tidycensus)
+library(tidymodels)
+library(sf)
+library(leaflet)
+library(janitor)
+
+api_key <- Sys.getenv("CENSUS_API_KEY")
+if (nzchar(api_key)) {
+  tidycensus::census_api_key(api_key, install = FALSE)
 }
-lw_q <- spdep::nb2listw(nb_q, style = "W")
-moran_raw <- spdep::moran.test(acs_sf$median_rent, lw_q)
-final_wf_fitted <- workflows::fit(workflows::finalize_workflow(rf_wf, best_rf), data = sf::st_drop_geometry(acs_sf))
-preds_df <- stats::predict(final_wf_fitted, new_data = sf::st_drop_geometry(acs_sf)) ert{}> dplyr::bind_cols(sf::st_drop_geometry(acs_sf)) ert{}> dplyr::mutate(residual = median_rent - .pred, spatial_lag_rent = spdep::lag.listw(lw_q, median_rent), spatial_lag_resid = spdep::lag.listw(lw_q, residual))
-moran_resid <- spdep::moran.test(preds_df$residual, lw_q)
-list(raw_moran_i = moran_raw$estimate[["Moran I statistic"]], raw_p_value = moran_raw$p.value, resid_moran_i = moran_resid$estimate[["Moran I statistic"]], resid_p_value = moran_resid$p.value)
+
+acs_spatial <- tidycensus::get_acs(
+  geography = "county",
+  state = "ID",
+  variables = c(
+    median_rent = "B25064_001",
+    median_income = "B19013_001",
+    median_home_val = "B25077_001",
+    total_housing_units = "B25001_001"
+  ),
+  year = 2024,
+  survey = "acs5",
+  geometry = TRUE
+) |>
+  dplyr::select(GEOID, NAME, variable, estimate, geometry) |>
+  tidyr::pivot_wider(names_from = variable, values_from = estimate) |>
+  dplyr::filter(!is.na(median_rent), !is.na(median_income), !is.na(median_home_val)) |>
+  dplyr::mutate(
+    annual_rent_to_income = (median_rent * 12) / median_income,
+    log_median_rent = log(median_rent)
+  ) |>
+  sf::st_transform(4326)
+
+pal <- leaflet::colorNumeric(palette = "viridis", domain = acs_spatial$median_rent)
+
+leaflet::leaflet(acs_spatial) |>
+  leaflet::addProviderTiles(leaflet::providers$CartoDB.Positron) |>
+  leaflet::addPolygons(
+    fillColor = ~pal(median_rent),
+    weight = 1,
+    opacity = 1,
+    color = "white",
+    fillOpacity = 0.78,
+    popup = ~paste0(
+      "<strong>", NAME, "</strong><br>",
+      "Median Gross Rent: $", formatC(median_rent, format = "d", big.mark = ","), "/mo<br>",
+      "Median Income: $", formatC(median_income, format = "d", big.mark = ","), "<br>",
+      "Rent-to-Income: ", round(annual_rent_to_income * 100, 1), "%"
+    )
+  ) |>
+  leaflet::addLegend(pal = pal, values = ~median_rent, title = "Median Rent ($/mo)", position = "bottomright")
+
+acs_df <- acs_spatial |>
+  sf::st_drop_geometry() |>
+  janitor::clean_names()
+
+set.seed(2026)
+n_folds <- min(5L, max(2L, floor(nrow(acs_df) * 0.8)))
+split_obj <- rsample::initial_split(acs_df, prop = 0.80)
+train_df <- rsample::training(split_obj)
+folds <- rsample::vfold_cv(train_df, v = n_folds)
+
+rec <- recipes::recipe(
+  log_median_rent ~ median_income + median_home_val + total_housing_units + annual_rent_to_income,
+  data = train_df
+) |>
+  recipes::step_impute_median(recipes::all_numeric_predictors()) |>
+  recipes::step_zv(recipes::all_predictors()) |>
+  recipes::step_normalize(recipes::all_numeric_predictors())
+
+wf_set <- workflowsets::workflow_set(
+  preproc = list(base = rec),
+  models = list(
+    Ridge = parsnip::linear_reg(penalty = 0.05, mixture = 0) |> parsnip::set_engine("glmnet"),
+    RF = parsnip::rand_forest(trees = 300, min_n = 5) |> parsnip::set_engine("ranger") |> parsnip::set_mode("regression"),
+    XGB = parsnip::boost_tree(trees = 200, tree_depth = 4, learn_rate = 0.05) |> parsnip::set_engine("xgboost") |> parsnip::set_mode("regression")
+  )
+)
+
+res <- wf_set |>
+  workflowsets::workflow_map("fit_resamples", resamples = folds, metrics = yardstick::metric_set(yardstick::rmse, yardstick::mae, yardstick::rsq))
+
+tune::collect_metrics(res) |>
+  knitr::kable(digits = 4)
+
+
+## Spatial Autocorrelation & Residual Moran I Check (`spdep`)
+
+```{r}
+#| label: spdep-moran-residuals
+#| message: false
+#| warning: false
+
+library(spdep)
+library(sf)
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(tibble)
+library(workflows)
+library(parsnip)
+library(knitr)
+
+coords_mat <- sf::st_coordinates(sf::st_centroid(sf::st_geometry(acs_spatial)))
+nb_queen <- spdep::poly2nb(acs_spatial, queen = TRUE, snap = 1e-4)
+no_nb_idx <- which(spdep::card(nb_queen) == 0)
+if (length(no_nb_idx) > 0) {
+  knn1_nb <- spdep::knn2nb(spdep::knearneigh(coords_mat, k = 1))
+  for (i in no_nb_idx) nb_queen[[i]] <- knn1_nb[[i]]
+}
+lw_queen <- spdep::nb2listw(nb_queen, style = "W", zero.policy = TRUE)
+
+moran_rent <- spdep::moran.test(acs_spatial$median_rent, listw = lw_queen, zero.policy = TRUE)
+
+moran_results <- purrr::map_dfr(wf_set$wflow_id, function(wf_id) {
+  fitted_wf <- parsnip::fit(tune::extract_workflow(wf_set, id = wf_id), data = acs_df)
+  pred_tbl <- dplyr::mutate(dplyr::bind_cols(stats::predict(fitted_wf, new_data = acs_df), acs_df), resid_log_rent = log_median_rent - .pred)
+  m_resid <- spdep::moran.test(pred_tbl$resid_log_rent, listw = lw_queen, zero.policy = TRUE)
+  tibble::tibble(model = wf_id, moran_i_resid = unname(m_resid$estimate[["Moran I statistic"]]), expectation_resid = unname(m_resid$estimate[["Expectation"]]), p_value_resid = m_resid$p.value)
+})
+
+summary_moran <- dplyr::bind_rows(tibble::tibble(model = "Observed: median_rent", moran_i_resid = unname(moran_rent$estimate[["Moran I statistic"]]), expectation_resid = unname(moran_rent$estimate[["Expectation"]]), p_value_resid = moran_rent$p.value), moran_results)
+knitr::kable(summary_moran, digits = 4)
 ```
