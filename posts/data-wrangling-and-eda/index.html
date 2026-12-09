@@ -10,7 +10,7 @@
 <meta name="dcterms.date" content="2026-09-22">
 <meta name="description" content="An end-to-end computational workflow in R leveraging real estate metrics to evaluate valuation drivers, distribution skewness, and feature interactions.">
 
-<title>Data Wrangling &amp; Exploratory Spatial Analysis: Regional Housing Dynamics – my-senior-data-science-blog</title>
+<title>Data Wrangling &amp; Exploratory Spatial Analysis: Regional Housing Dynamics – Shengbe Koker · Research Journal</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -68,7 +68,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 <script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
 <script src="../../site_libs/clipboard/clipboard.min.js"></script>
 <script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
 <script src="../../site_libs/quarto-search/fuse.min.js"></script>
@@ -81,10 +80,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-eda6d349c1577040fd99b649042f7ccb.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-b348d5b559a602027a1f18095d1d555f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -112,6 +115,170 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // 1. Track exact page & filter state so "Back to Where You Were" returns the reader to their exact previous view
+  const currentUrl = window.location.href;
+  const isListingPage = !!document.querySelector(".quarto-grid-item, .list .quarto-post");
+  if (isListingPage) {
+    sessionStorage.setItem("journal_last_index_url", currentUrl);
+    sessionStorage.setItem("journal_last_index_label", "Back to Journal Feed");
+  }
+
+  // Wire up any smart back button on article pages
+  document.querySelectorAll("[data-smart-back]").forEach(btn => {
+    btn.addEventListener("click", function (e) {
+      const savedIndex = sessionStorage.getItem("journal_last_index_url");
+      const ref = document.referrer;
+      if (ref && ref.indexOf(window.location.host) !== -1 && ref !== window.location.href) {
+        e.preventDefault();
+        window.location.href = ref;
+      } else if (savedIndex) {
+        e.preventDefault();
+        window.location.href = savedIndex;
+      }
+    });
+  });
+
+  // 2. Staggered scroll-reveal animation
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+      }
+    });
+  }, { threshold: 0.06 });
+
+  document.querySelectorAll(".quarto-grid-item, .kpi-card, .story-pullquote, .journal-header-card, .status-strip, .milestone-callout, .work-links-box, .cell-output-display").forEach((el, i) => {
+    el.classList.add("reveal-on-scroll");
+    el.style.transitionDelay = Math.min(i * 40, 260) + "ms";
+    observer.observe(el);
+  });
+
+  // 3. Smooth animated KPI counters
+  document.querySelectorAll("[data-count-to]").forEach(el => {
+    const target = parseFloat(el.getAttribute("data-count-to"));
+    const prefix = el.getAttribute("data-prefix") || "";
+    const suffix = el.getAttribute("data-suffix") || "";
+    const decimals = (el.getAttribute("data-decimals") || "0") * 1;
+    const duration = 950;
+    const start = performance.now();
+    function step(now) {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const val = (target * eased).toFixed(decimals);
+      el.textContent = prefix + val + suffix;
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+
+  // 4. Instant category filtering (both sidebar and top filter pills)
+  function applyCategoryFilter(catName) {
+    const items = document.querySelectorAll(".quarto-grid-item, .list .quarto-post");
+    const catLinks = document.querySelectorAll(".quarto-listing-category .category, .category-pill-btn");
+    const normalized = (catName || "").trim().toLowerCase();
+
+    catLinks.forEach(el => {
+      const elCat = (el.getAttribute("data-filter-cat") || el.getAttribute("data-category") || el.textContent || "").replace(/\(\d+\)/g, "").trim().toLowerCase();
+      if ((normalized === "" || normalized === "all") && (elCat === "all" || elCat === "")) {
+        el.classList.add("active");
+      } else if (elCat === normalized) {
+        el.classList.add("active");
+      } else {
+        el.classList.remove("active");
+      }
+    });
+
+    if (!items.length) return;
+    items.forEach(card => {
+      const col = card.closest(".g-col-1, .g-col-12, [class*=g-col-]") || card;
+      if (!normalized || normalized === "all") {
+        col.style.display = "";
+        return;
+      }
+      const cardCats = Array.from(card.querySelectorAll(".listing-category")).map(c => c.textContent.trim().toLowerCase());
+      const dataCats = (card.getAttribute("data-categories") || "").toLowerCase();
+      const match = cardCats.includes(normalized) || dataCats.includes(normalized);
+      col.style.display = match ? "" : "none";
+    });
+    sessionStorage.setItem("journal_last_index_url", window.location.href);
+  }
+
+  document.querySelectorAll(".quarto-listing-category .category").forEach(el => {
+    el.style.cursor = "pointer";
+    el.addEventListener("click", function (e) {
+      e.preventDefault();
+      const raw = this.textContent.replace(/\(\d+\)/g, "").trim();
+      if (raw.toLowerCase() === "all") {
+        history.replaceState(null, "", window.location.pathname);
+        applyCategoryFilter("all");
+      } else {
+        history.replaceState(null, "", "#category=" + encodeURIComponent(raw));
+        applyCategoryFilter(raw);
+      }
+    });
+  });
+
+  document.querySelectorAll(".category-pill-btn").forEach(btn => {
+    btn.addEventListener("click", function () {
+      const target = this.getAttribute("data-filter-cat") || "all";
+      if (target === "all") {
+        history.replaceState(null, "", window.location.pathname);
+      } else {
+        history.replaceState(null, "", "#category=" + encodeURIComponent(target));
+      }
+      applyCategoryFilter(target);
+    });
+  });
+
+  if (window.location.hash && window.location.hash.startsWith("#category=")) {
+    const initialCat = decodeURIComponent(window.location.hash.replace("#category=", ""));
+    setTimeout(() => applyCategoryFilter(initialCat), 80);
+  }
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const here = window.location.href.split("#")[0] + window.location.hash;
+  const savedUrl = sessionStorage.getItem("journal_origin_url");
+  if (savedUrl && savedUrl === here) {
+    sessionStorage.removeItem("journal_origin_url");
+    sessionStorage.removeItem("journal_origin_label");
+  }
+  const isHub = !!document.querySelector(".quarto-grid-item, .list .quarto-post") || window.location.pathname.includes("capstone-milestones");
+  if (isHub) {
+    document.querySelectorAll("a[href]").forEach(a => {
+      a.addEventListener("click", function () {
+        const href = this.getAttribute("href") || "";
+        if (href.startsWith("#") || href.startsWith("http")) return;
+        const label = window.location.pathname.includes("capstone-milestones") ? "Return to Milestone Command Log" : "Return to Journal Feed";
+        sessionStorage.setItem("journal_origin_url", window.location.href);
+        sessionStorage.setItem("journal_origin_label", label);
+      });
+    });
+  }
+  const activeUrl = sessionStorage.getItem("journal_origin_url");
+  const activeLabel = sessionStorage.getItem("journal_origin_label") || "Return to Journal Feed";
+  document.querySelectorAll("[data-smart-back]").forEach(btn => {
+    if (!activeUrl || activeUrl === here) {
+      btn.style.display = "none";
+    } else {
+      btn.style.display = "inline-flex";
+      btn.textContent = "← " + activeLabel;
+      btn.setAttribute("href", activeUrl);
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        sessionStorage.removeItem("journal_origin_url");
+        sessionStorage.removeItem("journal_origin_label");
+        window.location.href = activeUrl;
+      });
+    }
+  });
+});
+</script>
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
   <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
@@ -146,39 +313,219 @@ window.Quarto = {
 <link rel="stylesheet" href="../../styles.css">
 </head>
 
-<body class="nav-fixed fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top quarto-banner">
     <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
+    <a href="../../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../../assets/author-portrait.jpg" alt="" class="navbar-logo light-content">
+    <img src="../../assets/author-portrait.jpg" alt="" class="navbar-logo dark-content">
+    </a>
     <a class="navbar-brand" href="../../index.html">
-    <span class="navbar-title">my-senior-data-science-blog</span>
+    <span class="navbar-title">Shengbe Koker · Research Journal</span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Journal</span></a>
+  </li>  
   <li class="nav-item">
     <a class="nav-link" href="../../about.html"> 
-<span class="menu-text">About Shengbe Koker</span></a>
+<span class="menu-text">About</span></a>
   </li>  
-  <li class="nav-item compact">
-    <a class="nav-link" href="https://github.com/"> <i class="bi bi-github" role="img">
-</i> 
-<span class="menu-text"></span></a>
+  <li class="nav-item">
+    <a class="nav-link" href="http://127.0.0.1:5823/"> 
+<span class="menu-text">44-County Scanner</span></a>
   </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item compact">
-    <a class="nav-link" href="https://twitter.com"> <i class="bi bi-twitter" role="img">
+    <a class="nav-link" href="https://github.com/kshengbe-dot/my-senior-data-science-blog"> <i class="bi bi-github" role="img">
 </i> 
 <span class="menu-text"></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
 </div>
             <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
@@ -189,17 +536,14 @@ window.Quarto = {
   <div class="quarto-title-banner page-columns page-full">
     <div class="quarto-title column-body">
       <h1 class="title">Data Wrangling &amp; Exploratory Spatial Analysis: Regional Housing Dynamics</h1>
+            <p class="subtitle lead">Milestone 1 Delivery: Cleaning ACS 5-Year tables, engineering affordability ratios, and diagnosing right-tail skewness.</p>
                   <div>
         <div class="description">
           An end-to-end computational workflow in R leveraging real estate metrics to evaluate valuation drivers, distribution skewness, and feature interactions.
         </div>
       </div>
                           <div class="quarto-categories">
-                <div class="quarto-category">Data Wrangling</div>
-                <div class="quarto-category">EDA</div>
-                <div class="quarto-category">Real Estate Analytics</div>
-                <div class="quarto-category">R</div>
-                <div class="quarto-category">Spatial Analysis</div>
+                <div class="quarto-category">EDA &amp; Modeling</div>
               </div>
                   </div>
   </div>
@@ -228,9 +572,22 @@ window.Quarto = {
   </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
-    
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#computational-setup-data-pipeline" id="toc-computational-setup-data-pipeline" class="nav-link active" data-scroll-target="#computational-setup-data-pipeline">1. Computational Setup &amp; Data Pipeline</a></li>
+  <li><a href="#summary-statistics-data-quality-auditbelow-is-a-quantitative-breakdown-of-the-preprocessed-dataset-metrics.-standardizing-column-names-via-janitorclean_names-ensured-consistent-programmatic-access-across-downstream-transformations.code-snippet-label-summary-table" id="toc-summary-statistics-data-quality-auditbelow-is-a-quantitative-breakdown-of-the-preprocessed-dataset-metrics.-standardizing-column-names-via-janitorclean_names-ensured-consistent-programmatic-access-across-downstream-transformations.code-snippet-label-summary-table" class="nav-link" data-scroll-target="#summary-statistics-data-quality-auditbelow-is-a-quantitative-breakdown-of-the-preprocessed-dataset-metrics.-standardizing-column-names-via-janitorclean_names-ensured-consistent-programmatic-access-across-downstream-transformations.code-snippet-label-summary-table">2. Summary Statistics &amp; Data Quality AuditBelow is a quantitative breakdown of the preprocessed dataset metrics. Standardizing column names via janitor::clean_names() ensured consistent programmatic access across downstream transformations.Code snippet#| label: summary-table</a></li>
+  <li><a href="#exploratory-data-visualizationsvisualizing-non-linear-price-scalingthe-plot-below-models-the-relationship-between-property-size-metrics-textsqft-and-total-market-valuation-across-distinct-location-quality-grades.-generalized-additive-modeling-gam-smoothing-curves-highlight-the-underlying-structural-trends.code-snippet-label-valuation-vs-sqft" id="toc-exploratory-data-visualizationsvisualizing-non-linear-price-scalingthe-plot-below-models-the-relationship-between-property-size-metrics-textsqft-and-total-market-valuation-across-distinct-location-quality-grades.-generalized-additive-modeling-gam-smoothing-curves-highlight-the-underlying-structural-trends.code-snippet-label-valuation-vs-sqft" class="nav-link" data-scroll-target="#exploratory-data-visualizationsvisualizing-non-linear-price-scalingthe-plot-below-models-the-relationship-between-property-size-metrics-textsqft-and-total-market-valuation-across-distinct-location-quality-grades.-generalized-additive-modeling-gam-smoothing-curves-highlight-the-underlying-structural-trends.code-snippet-label-valuation-vs-sqft">3. Exploratory Data VisualizationsVisualizing Non-Linear Price ScalingThe plot below models the relationship between property size metrics (<span class="math inline">\(\text{sqft}\)</span>) and total market valuation across distinct location quality grades. Generalized additive modeling (gam) smoothing curves highlight the underlying structural trends.Code snippet#| label: valuation-vs-sqft</a></li>
+  <li><a href="#price-per-square-foot-distribution-analysisevaluating-unit-rates-textsqft-across-market-tiers-reveals-noticeable-right-skewness-emphasizing-the-necessity-of-log-transformations-prior-to-fitting-linear-regression-or-random-forest-models.code-snippet-label-price-per-sqft-distribution" id="toc-price-per-square-foot-distribution-analysisevaluating-unit-rates-textsqft-across-market-tiers-reveals-noticeable-right-skewness-emphasizing-the-necessity-of-log-transformations-prior-to-fitting-linear-regression-or-random-forest-models.code-snippet-label-price-per-sqft-distribution" class="nav-link" data-scroll-target="#price-per-square-foot-distribution-analysisevaluating-unit-rates-textsqft-across-market-tiers-reveals-noticeable-right-skewness-emphasizing-the-necessity-of-log-transformations-prior-to-fitting-linear-regression-or-random-forest-models.code-snippet-label-price-per-sqft-distribution">Price-per-Square-Foot Distribution AnalysisEvaluating unit rates (<span class="math inline">\(\$/\text{sqft}\)</span>) across market tiers reveals noticeable right-skewness, emphasizing the necessity of log transformations prior to fitting linear regression or Random Forest models.Code snippet#| label: price-per-sqft-distribution</a></li>
+  <li><a href="#next-steps-for-modeling-integrationgeospatial-api-harmonization-integrate-shapefile-boundaries-sf-and-census-demographics-tidycensus-to-analyze-spatial-autocorrelation-morans-i." id="toc-next-steps-for-modeling-integrationgeospatial-api-harmonization-integrate-shapefile-boundaries-sf-and-census-demographics-tidycensus-to-analyze-spatial-autocorrelation-morans-i." class="nav-link" data-scroll-target="#next-steps-for-modeling-integrationgeospatial-api-harmonization-integrate-shapefile-boundaries-sf-and-census-demographics-tidycensus-to-analyze-spatial-autocorrelation-morans-i.">5. Next Steps for Modeling &amp; IntegrationGeospatial API Harmonization: Integrate shapefile boundaries (sf) and Census demographics (tidycensus) to analyze spatial autocorrelation (Moran’s I).</a></li>
+  </ul>
+</nav>
+    </div>
 <!-- main -->
 <main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
 
 
 
@@ -446,6 +803,54 @@ $ log_valuation  &lt;dbl&gt; 6.313548, 7.921898, 7.921898, 7.921898, 7.922624, 7
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
     const icon = "";
     const anchorJS = new window.AnchorJS();
     anchorJS.options = {
@@ -925,4 +1330,5 @@ $ log_valuation  &lt;dbl&gt; 6.313548, 7.921898, 7.921898, 7.921898, 7.922624, 7
 
 
 
+<script src="../../site_libs/quarto-html/zenscroll-min.js"></script>
 </body></html>

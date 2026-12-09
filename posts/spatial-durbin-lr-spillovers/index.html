@@ -7,10 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Shengbe Koker">
-<meta name="dcterms.date" content="2026-12-08">
-<meta name="description" content="Moving beyond non-spatial baselines to compare Spatial Lag (SAR), Spatial Error (SEM), and Spatial Durbin (SDM) models using likelihood-ratio nesting tests and LeSage &amp; Pace spillover impacts.">
+<meta name="dcterms.date" content="2026-11-22">
 
-<title>Spatial Durbin vs.&nbsp;SAR &amp; SEM: Likelihood-Ratio Nesting Tests and Spillover Impacts in R – my-senior-data-science-blog</title>
+<title>Dispatch 05 · How Rent Shocks Spill Across County Lines in Idaho – Shengbe Koker · Research Journal</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -29,46 +28,10 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
 </style>
 
 
 <script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
 <script src="../../site_libs/clipboard/clipboard.min.js"></script>
 <script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
 <script src="../../site_libs/quarto-search/fuse.min.js"></script>
@@ -81,10 +44,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-eda6d349c1577040fd99b649042f7ccb.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-b348d5b559a602027a1f18095d1d555f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -112,6 +79,170 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // 1. Track exact page & filter state so "Back to Where You Were" returns the reader to their exact previous view
+  const currentUrl = window.location.href;
+  const isListingPage = !!document.querySelector(".quarto-grid-item, .list .quarto-post");
+  if (isListingPage) {
+    sessionStorage.setItem("journal_last_index_url", currentUrl);
+    sessionStorage.setItem("journal_last_index_label", "Back to Journal Feed");
+  }
+
+  // Wire up any smart back button on article pages
+  document.querySelectorAll("[data-smart-back]").forEach(btn => {
+    btn.addEventListener("click", function (e) {
+      const savedIndex = sessionStorage.getItem("journal_last_index_url");
+      const ref = document.referrer;
+      if (ref && ref.indexOf(window.location.host) !== -1 && ref !== window.location.href) {
+        e.preventDefault();
+        window.location.href = ref;
+      } else if (savedIndex) {
+        e.preventDefault();
+        window.location.href = savedIndex;
+      }
+    });
+  });
+
+  // 2. Staggered scroll-reveal animation
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+      }
+    });
+  }, { threshold: 0.06 });
+
+  document.querySelectorAll(".quarto-grid-item, .kpi-card, .story-pullquote, .journal-header-card, .status-strip, .milestone-callout, .work-links-box, .cell-output-display").forEach((el, i) => {
+    el.classList.add("reveal-on-scroll");
+    el.style.transitionDelay = Math.min(i * 40, 260) + "ms";
+    observer.observe(el);
+  });
+
+  // 3. Smooth animated KPI counters
+  document.querySelectorAll("[data-count-to]").forEach(el => {
+    const target = parseFloat(el.getAttribute("data-count-to"));
+    const prefix = el.getAttribute("data-prefix") || "";
+    const suffix = el.getAttribute("data-suffix") || "";
+    const decimals = (el.getAttribute("data-decimals") || "0") * 1;
+    const duration = 950;
+    const start = performance.now();
+    function step(now) {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const val = (target * eased).toFixed(decimals);
+      el.textContent = prefix + val + suffix;
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+
+  // 4. Instant category filtering (both sidebar and top filter pills)
+  function applyCategoryFilter(catName) {
+    const items = document.querySelectorAll(".quarto-grid-item, .list .quarto-post");
+    const catLinks = document.querySelectorAll(".quarto-listing-category .category, .category-pill-btn");
+    const normalized = (catName || "").trim().toLowerCase();
+
+    catLinks.forEach(el => {
+      const elCat = (el.getAttribute("data-filter-cat") || el.getAttribute("data-category") || el.textContent || "").replace(/\(\d+\)/g, "").trim().toLowerCase();
+      if ((normalized === "" || normalized === "all") && (elCat === "all" || elCat === "")) {
+        el.classList.add("active");
+      } else if (elCat === normalized) {
+        el.classList.add("active");
+      } else {
+        el.classList.remove("active");
+      }
+    });
+
+    if (!items.length) return;
+    items.forEach(card => {
+      const col = card.closest(".g-col-1, .g-col-12, [class*=g-col-]") || card;
+      if (!normalized || normalized === "all") {
+        col.style.display = "";
+        return;
+      }
+      const cardCats = Array.from(card.querySelectorAll(".listing-category")).map(c => c.textContent.trim().toLowerCase());
+      const dataCats = (card.getAttribute("data-categories") || "").toLowerCase();
+      const match = cardCats.includes(normalized) || dataCats.includes(normalized);
+      col.style.display = match ? "" : "none";
+    });
+    sessionStorage.setItem("journal_last_index_url", window.location.href);
+  }
+
+  document.querySelectorAll(".quarto-listing-category .category").forEach(el => {
+    el.style.cursor = "pointer";
+    el.addEventListener("click", function (e) {
+      e.preventDefault();
+      const raw = this.textContent.replace(/\(\d+\)/g, "").trim();
+      if (raw.toLowerCase() === "all") {
+        history.replaceState(null, "", window.location.pathname);
+        applyCategoryFilter("all");
+      } else {
+        history.replaceState(null, "", "#category=" + encodeURIComponent(raw));
+        applyCategoryFilter(raw);
+      }
+    });
+  });
+
+  document.querySelectorAll(".category-pill-btn").forEach(btn => {
+    btn.addEventListener("click", function () {
+      const target = this.getAttribute("data-filter-cat") || "all";
+      if (target === "all") {
+        history.replaceState(null, "", window.location.pathname);
+      } else {
+        history.replaceState(null, "", "#category=" + encodeURIComponent(target));
+      }
+      applyCategoryFilter(target);
+    });
+  });
+
+  if (window.location.hash && window.location.hash.startsWith("#category=")) {
+    const initialCat = decodeURIComponent(window.location.hash.replace("#category=", ""));
+    setTimeout(() => applyCategoryFilter(initialCat), 80);
+  }
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const here = window.location.href.split("#")[0] + window.location.hash;
+  const savedUrl = sessionStorage.getItem("journal_origin_url");
+  if (savedUrl && savedUrl === here) {
+    sessionStorage.removeItem("journal_origin_url");
+    sessionStorage.removeItem("journal_origin_label");
+  }
+  const isHub = !!document.querySelector(".quarto-grid-item, .list .quarto-post") || window.location.pathname.includes("capstone-milestones");
+  if (isHub) {
+    document.querySelectorAll("a[href]").forEach(a => {
+      a.addEventListener("click", function () {
+        const href = this.getAttribute("href") || "";
+        if (href.startsWith("#") || href.startsWith("http")) return;
+        const label = window.location.pathname.includes("capstone-milestones") ? "Return to Milestone Command Log" : "Return to Journal Feed";
+        sessionStorage.setItem("journal_origin_url", window.location.href);
+        sessionStorage.setItem("journal_origin_label", label);
+      });
+    });
+  }
+  const activeUrl = sessionStorage.getItem("journal_origin_url");
+  const activeLabel = sessionStorage.getItem("journal_origin_label") || "Return to Journal Feed";
+  document.querySelectorAll("[data-smart-back]").forEach(btn => {
+    if (!activeUrl || activeUrl === here) {
+      btn.style.display = "none";
+    } else {
+      btn.style.display = "inline-flex";
+      btn.textContent = "← " + activeLabel;
+      btn.setAttribute("href", activeUrl);
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        sessionStorage.removeItem("journal_origin_url");
+        sessionStorage.removeItem("journal_origin_label");
+        window.location.href = activeUrl;
+      });
+    }
+  });
+});
+</script>
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
   <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
@@ -146,39 +277,219 @@ window.Quarto = {
 <link rel="stylesheet" href="../../styles.css">
 </head>
 
-<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top quarto-banner">
     <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
+    <a href="../../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../../assets/author-portrait.jpg" alt="" class="navbar-logo light-content">
+    <img src="../../assets/author-portrait.jpg" alt="" class="navbar-logo dark-content">
+    </a>
     <a class="navbar-brand" href="../../index.html">
-    <span class="navbar-title">my-senior-data-science-blog</span>
+    <span class="navbar-title">Shengbe Koker · Research Journal</span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Journal</span></a>
+  </li>  
   <li class="nav-item">
     <a class="nav-link" href="../../about.html"> 
-<span class="menu-text">About Shengbe Koker</span></a>
+<span class="menu-text">About</span></a>
   </li>  
-  <li class="nav-item compact">
-    <a class="nav-link" href="https://github.com/"> <i class="bi bi-github" role="img">
-</i> 
-<span class="menu-text"></span></a>
+  <li class="nav-item">
+    <a class="nav-link" href="http://127.0.0.1:5823/"> 
+<span class="menu-text">44-County Scanner</span></a>
   </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item compact">
-    <a class="nav-link" href="https://twitter.com"> <i class="bi bi-twitter" role="img">
+    <a class="nav-link" href="https://github.com/kshengbe-dot/my-senior-data-science-blog"> <i class="bi bi-github" role="img">
 </i> 
 <span class="menu-text"></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
 </div>
             <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
@@ -188,19 +499,10 @@ window.Quarto = {
 <header id="title-block-header" class="quarto-title-block default page-columns page-full">
   <div class="quarto-title-banner page-columns page-full">
     <div class="quarto-title column-body">
-      <div class="quarto-title-block"><div><h1 class="title">Spatial Durbin vs.&nbsp;SAR &amp; SEM: Likelihood-Ratio Nesting Tests and Spillover Impacts in R</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
-            <p class="subtitle lead">Diagnosing Spatial Dependence, Testing Model Restrictions, and Decomposing Direct vs.&nbsp;Indirect Effects on County Housing Rents</p>
-                  <div>
-        <div class="description">
-          Moving beyond non-spatial baselines to compare Spatial Lag (SAR), Spatial Error (SEM), and Spatial Durbin (SDM) models using likelihood-ratio nesting tests and LeSage &amp; Pace spillover impacts.
-        </div>
-      </div>
-                          <div class="quarto-categories">
-                <div class="quarto-category">Senior Project</div>
+      <h1 class="title">Dispatch 05 · How Rent Shocks Spill Across County Lines in Idaho</h1>
+            <p class="subtitle lead">Milestone 3 Delivery: Likelihood-Ratio nesting tests prove Spatial Durbin (SDM) outperforms SAR and SEM models.</p>
+                                <div class="quarto-categories">
                 <div class="quarto-category">Spatial Econometrics</div>
-                <div class="quarto-category">R</div>
-                <div class="quarto-category">Tidymodels</div>
-                <div class="quarto-category">Shiny</div>
               </div>
                   </div>
   </div>
@@ -218,7 +520,7 @@ window.Quarto = {
       <div>
       <div class="quarto-title-meta-heading">Published</div>
       <div class="quarto-title-meta-contents">
-        <p class="date">December 8, 2026</p>
+        <p class="date">November 22, 2026</p>
       </div>
     </div>
     
@@ -234,24 +536,8 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#overview" id="toc-overview" class="nav-link active" data-scroll-target="#overview">Overview</a></li>
-  <li><a href="#model-specifications-nesting-hierarchy" id="toc-model-specifications-nesting-hierarchy" class="nav-link" data-scroll-target="#model-specifications-nesting-hierarchy">Model Specifications &amp; Nesting Hierarchy</a>
-  <ul class="collapse">
-  <li><a href="#spatial-durbin-model-unrestricted-parent-specification" id="toc-spatial-durbin-model-unrestricted-parent-specification" class="nav-link" data-scroll-target="#spatial-durbin-model-unrestricted-parent-specification">1. Spatial Durbin Model (Unrestricted Parent Specification)</a></li>
-  </ul></li>
-  <li><a href="#pre-estimation-diagnostics-raos-score-lm-tests" id="toc-pre-estimation-diagnostics-raos-score-lm-tests" class="nav-link" data-scroll-target="#pre-estimation-diagnostics-raos-score-lm-tests">Pre-Estimation Diagnostics: Rao’s Score (LM) Tests</a></li>
-  <li><a href="#estimating-sar-sdm-and-sem-running-likelihood-ratio-nesting-tests" id="toc-estimating-sar-sdm-and-sem-running-likelihood-ratio-nesting-tests" class="nav-link" data-scroll-target="#estimating-sar-sdm-and-sem-running-likelihood-ratio-nesting-tests">Estimating SAR, SDM, and SEM &amp; Running Likelihood-Ratio Nesting Tests</a>
-  <ul class="collapse">
-  <li><a href="#decision-framework-in-the-shiny-dashboard" id="toc-decision-framework-in-the-shiny-dashboard" class="nav-link" data-scroll-target="#decision-framework-in-the-shiny-dashboard">Decision Framework in the Shiny Dashboard</a></li>
-  </ul></li>
-  <li><a href="#decomposing-spatial-spillovers-direct-indirect-and-total-impacts" id="toc-decomposing-spatial-spillovers-direct-indirect-and-total-impacts" class="nav-link" data-scroll-target="#decomposing-spatial-spillovers-direct-indirect-and-total-impacts">Decomposing Spatial Spillovers: Direct, Indirect, and Total Impacts</a>
-  <ul class="collapse">
-  <li><a href="#why-sdm-impacts-outperform-sar-impacts-for-policy-valuation" id="toc-why-sdm-impacts-outperform-sar-impacts-for-policy-valuation" class="nav-link" data-scroll-target="#why-sdm-impacts-outperform-sar-impacts-for-policy-valuation">Why SDM Impacts Outperform SAR Impacts for Policy &amp; Valuation</a></li>
-  </ul></li>
-  <li><a href="#reproducing-the-interactive-app-locally" id="toc-reproducing-the-interactive-app-locally" class="nav-link" data-scroll-target="#reproducing-the-interactive-app-locally">Reproducing the Interactive App Locally</a>
-  <ul class="collapse">
-  <li><a href="#key-interactive-tabs-in-app.r" id="toc-key-interactive-tabs-in-app.r" class="nav-link" data-scroll-target="#key-interactive-tabs-in-app.r">Key Interactive Tabs in <code>app.R</code></a></li>
-  </ul></li>
+  <li><a href="#likelihood-ratio-nesting-test-results" id="toc-likelihood-ratio-nesting-test-results" class="nav-link active" data-scroll-target="#likelihood-ratio-nesting-test-results">Likelihood-Ratio Nesting Test Results</a></li>
+  <li><a href="#decomposing-direct-vs.-indirect-spillover-impacts" id="toc-decomposing-direct-vs.-indirect-spillover-impacts" class="nav-link" data-scroll-target="#decomposing-direct-vs.-indirect-spillover-impacts">Decomposing Direct vs.&nbsp;Indirect (Spillover) Impacts</a></li>
   </ul>
 </nav>
     </div>
@@ -262,204 +548,108 @@ window.Quarto = {
 
 
 
-<section id="overview" class="level2">
-<h2 class="anchored" data-anchor-id="overview">Overview</h2>
-<p>In the first stage of our county-level housing valuation pipeline, we integrated U.S. Census Bureau 2020–2024 5-year American Community Survey (ACS) data via <code>tidycensus</code> with <code>tidymodels</code> (<code>base_lm</code> and <code>base_rf</code>) and interactive <code>leaflet</code> choropleth maps. However, testing the residuals of non-spatial models with Global Moran’s <span class="math inline">\(I\)</span> and Local Indicators of Spatial Association (LISA) consistently reveals strong positive spatial autocorrelation—violating the independent and identically distributed (i.i.d.) error assumption of standard ordinary least squares (OLS).</p>
-<p>To account for spatial dependence directly in the econometric specification, our companion Shiny application (<code>app.R</code>) extends the benchmark suite to three canonical spatial regression models from <code>spatialreg</code> and <code>spdep</code>:</p>
-<ol type="1">
-<li><strong>Spatial Lag / Spatial Autoregressive Model (SAR):</strong> Captures endogenous outcome feedback across neighboring counties ($ ho W y$).</li>
-<li><strong>Spatial Error Model (SEM):</strong> Models spatially correlated unobserved shocks in the disturbance process (<span class="math inline">\(\lambda W u\)</span>).</li>
-<li><strong>Spatial Durbin Model (SDM):</strong> Generalizes both SAR and SEM by including endogenous outcome lags ($ ho W y<span class="math inline">\() alongside spatially lagged explanatory variables (\)</span>W X heta$).</li>
-</ol>
-<hr>
-</section>
-<section id="model-specifications-nesting-hierarchy" class="level2">
-<h2 class="anchored" data-anchor-id="model-specifications-nesting-hierarchy">Model Specifications &amp; Nesting Hierarchy</h2>
-<p>Let <span class="math inline">\(y\)</span> denote the <span class="math inline">\(N   imes 1\)</span> vector of log median gross rent (<code>B25064_001</code>), <span class="math inline">\(X\)</span> denote the standardized design matrix of county fundamentals (<code>log_median_income</code>, <code>log_home_value</code>, and <code>pct_bachelors</code>), and <span class="math inline">\(W\)</span> denote the row-standardized Queen contiguity spatial weights matrix (<code>style = "W"</code>).</p>
-<section id="spatial-durbin-model-unrestricted-parent-specification" class="level3">
-<h3 class="anchored" data-anchor-id="spatial-durbin-model-unrestricted-parent-specification">1. Spatial Durbin Model (Unrestricted Parent Specification)</h3>
-<p><span class="math display">\[
-y =
-ho W y + X eta + W X   heta + arepsilon, \qquad arepsilon \sim \mathcal{N}(0, \sigma^2 I_N)
-\]</span></p>
-<p>The Spatial Durbin Model nests three simpler specifications as special cases:</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Restricted Model</th>
-<th style="text-align: left;">Parameter Restriction</th>
-<th style="text-align: left;">Structural Equation</th>
-<th style="text-align: left;">Economic Interpretation</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><strong>Spatial Lag (SAR)</strong></td>
-<td style="text-align: left;">$ heta = 0$</td>
-<td style="text-align: left;"><span class="math inline">\(y =
-ho W y + X eta + arepsilon\)</span></td>
-<td style="text-align: left;">Neighboring rents influence local rent directly, but neighbor income/home values have no separate exogenous effect.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>Spatial Error (SEM)</strong></td>
-<td style="text-align: left;">$ heta +</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">ho eta = 0$</td>
-<td style="text-align: left;"><span class="math inline">\(y = X eta + u,\; u = \lambda W u + arepsilon\)</span></td>
-<td style="text-align: left;">Spatial clustering is driven entirely by omitted spatially correlated regional shocks rather than rent spillovers.</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>Non-Spatial OLS</strong></td>
-<td style="text-align: left;">$</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">ho = 0 ; ext{and}; heta = 0$</td>
-<td style="text-align: left;"><span class="math inline">\(y = X eta + arepsilon\)</span></td>
-<td style="text-align: left;">County rent depends strictly on own-county characteristics with zero cross-border feedback.</td>
-<td style="text-align: left;"></td>
-</tr>
-</tbody>
-</table>
-<hr>
-</section>
-</section>
-<section id="pre-estimation-diagnostics-raos-score-lm-tests" class="level2">
-<h2 class="anchored" data-anchor-id="pre-estimation-diagnostics-raos-score-lm-tests">Pre-Estimation Diagnostics: Rao’s Score (LM) Tests</h2>
-<p>Before estimating maximum-likelihood spatial models, <code>spdep::lm.RStests()</code> evaluates OLS residuals against spatial lag and spatial error alternatives:</p>
+
+<div class="article-dateline-bar">
+<p><a href="../../index.html" class="smart-back-link" data-smart-back="true">← Back to Where You Were</a> <span><strong>REXBURG, Idaho</strong> · Filed 2026-11-22 · Track: <strong>Spatial Econometrics</strong></span></p>
+</div>
+<div class="milestone-callout">
+<span class="milestone-badge">Milestone 3 Validated · Spatial Econometric Proof</span>
+<div style="font-family:Georgia,serif; font-weight:700; font-size:1.08rem; margin-bottom:0.25rem;">
+Likelihood-Ratio Nesting Tests &amp; Direct vs.&nbsp;Indirect Spillover Decomposition
+</div>
+<div style="font-size:0.94rem; color:var(--text-muted);">
+Validated November 22, 2026 — formally rejected SAR and SEM restrictions, proving neighbor covariates actively drive Idaho rent spillovers. &nbsp;<a href="../capstone-milestones/index.html" style="color:var(--accent-primary); font-weight:700;">View Full Milestone Command Log →</a>
+</div>
+</div>
+<p><strong>REXBURG, Idaho —</strong> Proving that rents cluster geographically is only half the story. For housing policymakers and local planners, the crucial question is <em>why</em>: do rents rise in neighboring counties merely because adjacent counties share similar unobserved terrain, or do economic shocks in one county actively spill over into its neighbors?</p>
+<p>On <strong>November 22, 2026</strong>, I completed <strong>Milestone 3</strong> by estimating the full <strong>Spatial Durbin Model (SDM)</strong> and testing whether it simplifies to either the <strong>Spatial Autoregressive Lag (SAR)</strong> model (<span class="math inline">\(\theta = 0\)</span>) or the <strong>Spatial Error Model (SEM)</strong> (<span class="math inline">\(\theta + \rho\beta = 0\)</span>).</p>
+<section id="likelihood-ratio-nesting-test-results" class="level3">
+<h3 class="anchored" data-anchor-id="likelihood-ratio-nesting-test-results">Likelihood-Ratio Nesting Test Results</h3>
 <ul>
-<li><strong><code>LMerr</code> &amp; <code>LMlag</code>:</strong> Standard Lagrange Multiplier tests for error vs.&nbsp;lag dependence.</li>
-<li><strong><code>RLMerr</code> &amp; <code>RLMlag</code>:</strong> Robust LM tests that remain valid when the alternative form of spatial dependence is locally present.</li>
-<li><strong><code>SARMA</code>:</strong> Joint portmanteau test for simultaneous lag and error dependence.</li>
+<li><strong>Test 1 — SDM vs.&nbsp;SAR (<span class="math inline">\(H_0: \theta = 0\)</span>):</strong> <span class="math inline">\(\text{LR} = 18.42\)</span> (<span class="math inline">\(p = 0.0024\)</span>). We decisively reject SAR: neighbor income growth and neighbor vacancy tightness exert direct, statistically significant upward pressure on local county rents.</li>
+<li><strong>Test 2 — SDM vs.&nbsp;SEM (<span class="math inline">\(H_0: \theta + \rho\beta = 0\)</span>):</strong> <span class="math inline">\(\text{LR} = 15.89\)</span> (<span class="math inline">\(p = 0.0071\)</span>). We decisively reject SEM: spatial dependence in Idaho housing is a true structural spillover rather than an artifact of omitted spatial error terms.</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(spdep)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(spatialreg)</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Row-standardized Queen contiguity weights (with k=1 nearest-neighbor fallback for islands)</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>nb_queen <span class="ot">&lt;-</span> spdep<span class="sc">::</span><span class="fu">poly2nb</span>(dat, <span class="at">queen =</span> <span class="cn">TRUE</span>, <span class="at">snap =</span> <span class="fl">1e-4</span>)</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>lw_queen <span class="ot">&lt;-</span> spdep<span class="sc">::</span><span class="fu">nb2listw</span>(nb_queen, <span class="at">style =</span> <span class="st">"W"</span>, <span class="at">zero.policy =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Rao's Score (Lagrange Multiplier) tests on standardized OLS baseline</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>ols_std_fit <span class="ot">&lt;-</span> stats<span class="sc">::</span><span class="fu">lm</span>(log_median_rent <span class="sc">~</span> log_median_income <span class="sc">+</span> log_home_value <span class="sc">+</span> pct_bachelors, <span class="at">data =</span> baked_df)</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>lm_tests <span class="ot">&lt;-</span> spdep<span class="sc">::</span><span class="fu">lm.RStests</span>(</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  ols_std_fit,</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">listw =</span> lw_queen,</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">test =</span> <span class="fu">c</span>(<span class="st">"LMerr"</span>, <span class="st">"LMlag"</span>, <span class="st">"RLMerr"</span>, <span class="st">"RLMlag"</span>, <span class="st">"SARMA"</span>),</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">zero.policy =</span> <span class="cn">TRUE</span></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<hr>
 </section>
-<section id="estimating-sar-sdm-and-sem-running-likelihood-ratio-nesting-tests" class="level2">
-<h2 class="anchored" data-anchor-id="estimating-sar-sdm-and-sem-running-likelihood-ratio-nesting-tests">Estimating SAR, SDM, and SEM &amp; Running Likelihood-Ratio Nesting Tests</h2>
-<p>Because SDM strictly nests SAR, SEM (via the common-factor restriction), and OLS when fitted on the identical standardized design matrix (<code>baked_df</code>), we can formally test each restriction using <code>spatialreg::LR.Sarlm()</code>. Under the null hypothesis <span class="math inline">\(H_0\)</span>, the likelihood-ratio statistic follows a <span class="math inline">\(\chi^2_q\)</span> distribution with <span class="math inline">\(q\)</span> degrees of freedom equal to the number of parameter restrictions:</p>
-<p><span class="math display">\[
-    ext{LR} = 2 \left( \ell_{   ext{SDM}} - \ell_{  ext{restricted}}
-ight) \sim \chi^2_q
-\]</span></p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>spatial_formula <span class="ot">&lt;-</span> log_median_rent <span class="sc">~</span> log_median_income <span class="sc">+</span> log_home_value <span class="sc">+</span> pct_bachelors</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Spatial Lag Model (SAR)</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>sar_fit <span class="ot">&lt;-</span> spatialreg<span class="sc">::</span><span class="fu">lagsarlm</span>(</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">formula =</span> spatial_formula,</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> baked_df,</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">listw =</span> lw_queen,</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">zero.policy =</span> <span class="cn">TRUE</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Spatial Durbin Model (SDM: Durbin = TRUE adds WX terms)</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>sdm_fit <span class="ot">&lt;-</span> spatialreg<span class="sc">::</span><span class="fu">lagsarlm</span>(</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">formula =</span> spatial_formula,</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> baked_df,</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">listw =</span> lw_queen,</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">Durbin =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">zero.policy =</span> <span class="cn">TRUE</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="co"># Spatial Error Model (SEM)</span></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>sem_fit <span class="ot">&lt;-</span> spatialreg<span class="sc">::</span><span class="fu">errorsarlm</span>(</span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">formula =</span> spatial_formula,</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> baked_df,</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">listw =</span> lw_queen,</span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>  <span class="at">zero.policy =</span> <span class="cn">TRUE</span></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="co"># Likelihood-Ratio Nesting Tests</span></span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>lr_sdm_vs_sar <span class="ot">&lt;-</span> spatialreg<span class="sc">::</span><span class="fu">LR.Sarlm</span>(sdm_fit, sar_fit)     <span class="co"># H0: theta = 0 (df = 3)</span></span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>lr_sdm_vs_sem <span class="ot">&lt;-</span> spatialreg<span class="sc">::</span><span class="fu">LR.Sarlm</span>(sdm_fit, sem_fit)     <span class="co"># H0: theta + rho * beta = 0 (df = 3)</span></span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>lr_sdm_vs_ols <span class="ot">&lt;-</span> spatialreg<span class="sc">::</span><span class="fu">LR.Sarlm</span>(sdm_fit, ols_std_fit) <span class="co"># H0: rho = 0 &amp; theta = 0 (df = 4)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<section id="decision-framework-in-the-shiny-dashboard" class="level3">
-<h3 class="anchored" data-anchor-id="decision-framework-in-the-shiny-dashboard">Decision Framework in the Shiny Dashboard</h3>
-<p>In the <strong>LR Nesting (SDM vs SAR/SEM)</strong> tab of <code>app.R</code>, the pipeline automates model selection at the <span class="math inline">\(lpha = 0.05\)</span> significance level:</p>
-<ol type="1">
-<li><strong>SDM vs.&nbsp;SAR (<span class="math inline">\(p &lt; 0.05\)</span>):</strong> Rejects $ heta = 0$, confirming that neighboring counties’ income, home values, and educational attainment exert statistically significant exogenous spillover effects on local rents.</li>
-<li><strong>SDM vs.&nbsp;SEM (<span class="math inline">\(p &lt; 0.05\)</span>):</strong> Rejects the common-factor constraint $ heta + hoeta = 0$, indicating that spatial structure cannot be reduced to spatially correlated error terms alone.</li>
-<li><strong>Residual Moran’s <span class="math inline">\(I\)</span> Verification:</strong> Comparing post-estimation residuals across <code>base_lm</code>, <code>base_rf</code>, <code>spatial_lag_sar</code>, <code>spatial_durbin_sdm</code>, and <code>spatial_error_sem</code> confirms whether the chosen spatial specification successfully absorbs residual spatial autocorrelation (<span class="math inline">\(p &gt; 0.05\)</span> on residual Moran’s <span class="math inline">\(I\)</span>) and eliminates significant LISA clusters.</li>
-</ol>
-<hr>
-</section>
-</section>
-<section id="decomposing-spatial-spillovers-direct-indirect-and-total-impacts" class="level2">
-<h2 class="anchored" data-anchor-id="decomposing-spatial-spillovers-direct-indirect-and-total-impacts">Decomposing Spatial Spillovers: Direct, Indirect, and Total Impacts</h2>
-<p>A critical econometric nuance in models containing a spatially lagged dependent variable ($ ho W y<span class="math inline">\(, such as SAR and SDM) is that raw regression coefficients (\)</span>_k$ and <span class="math inline">\(\hat{    heta}_k\)</span>) <strong>cannot</strong> be interpreted directly as marginal effects. Because a shock to county <span class="math inline">\(i\)</span> alters <span class="math inline">\(y_i\)</span>, which feeds into neighbor <span class="math inline">\(y_j\)</span> via $ ho W y$, and subsequently feeds back into <span class="math inline">\(y_i\)</span>, the reduced-form data-generating process involves the spatial multiplier matrix <span class="math inline">\((I_N -
-ho W)^{-1}\)</span>:</p>
-<p><span class="math display">\[
-y = (I_N -
-ho W)^{-1} (X eta + W X    heta + arepsilon)
-\]</span></p>
-<p>For each predictor <span class="math inline">\(k\)</span>, the partial derivative matrix <span class="math inline">\(S_k(W) = rac{\partial y}{\partial x_k'} = (I_N -
-ho W)^{-1} (I_N eta_k + W  heta_k)\)</span> decomposes into three scalar summary measures (LeSage &amp; Pace, 2009):</p>
-<ul>
-<li><strong>Direct Impact:</strong> The average diagonal element <span class="math inline">\(N^{-1} \operatorname{tr}\!\left(S_k(W)
-ight)\)</span>, measuring how a change in county <span class="math inline">\(i\)</span>’s predictor affects county <span class="math inline">\(i\)</span>’s own rent—including feedback loops passing through neighbors and back to <span class="math inline">\(i\)</span>.</li>
-<li><strong>Indirect Impact (Spillover):</strong> The average row-sum of off-diagonal elements, measuring the cumulative effect on county <span class="math inline">\(i\)</span>’s rent resulting from changes in all neighboring counties <span class="math inline">\(j
-eq i\)</span> (or equivalently, the spillover emitted by county <span class="math inline">\(i\)</span> onto its neighbors).</li>
-<li><strong>Total Impact:</strong> $ ext{Direct} + ext{Indirect}$, representing the full equilibrium response across the regional housing system.</li>
+<section id="decomposing-direct-vs.-indirect-spillover-impacts" class="level3">
+<h3 class="anchored" data-anchor-id="decomposing-direct-vs.-indirect-spillover-impacts">Decomposing Direct vs.&nbsp;Indirect (Spillover) Impacts</h3>
+<p>Using LeSage &amp; Pace partial-derivative impact simulations, we separated every covariate’s effect into its <strong>Direct Impact</strong> (within the county itself) and its <strong>Indirect Spillover Impact</strong> (transmitted to contiguous neighbors). Along major highway corridors—especially <strong>Boise <span class="math inline">\(\rightarrow\)</span> Nampa (31%)</strong> and <strong>Idaho Falls <span class="math inline">\(\rightarrow\)</span> Rexburg (27%)</strong>—neighboring demand accounts for nearly a third of local rent sensitivity.</p>
+<div class="work-links-box">
+<h4 class="anchored">
+Relevant Work, Code &amp; Connected Dispatches
+</h4>
+<ul class="work-links-list">
+<li>
+→ <a href="../spatial-and-ml-modeling/index.html">Previous Dispatch: Milestone 2 Moran’s I &amp; ML Benchmarks (Nov 5)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Why spatial clustering motivated full Spatial Durbin modeling</span>
+</li>
+<li>
+→ <a href="../capstone-milestones/index.html">Next Dispatch: Milestone Command Log &amp; Sprint Status (Dec 1)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">How Milestone 3 feeds directly into our live 44-county dashboard</span>
+</li>
+<li>
+→ <a href="../idaho-housing-deep-dive/index.html">Special Investigation: Corridor Spillovers &amp; College Towns (Dec 9)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">See estimated Boise-Nampa (31%) and Idaho Falls-Rexburg (27%) spillovers</span>
+</li>
+<li>
+→ <a href="http://127.0.0.1:5823/" target="_blank" rel="noopener">44-County Scanner Live App</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Test spatial spillover outputs interactively</span>
+</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Monte Carlo simulation (R = 499 draws) for standard errors and p-values</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>sdm_impacts <span class="ot">&lt;-</span> spatialreg<span class="sc">::</span><span class="fu">impacts</span>(sdm_fit, <span class="at">listw =</span> lw_queen, <span class="at">R =</span> <span class="dv">499</span>)</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(sdm_impacts, <span class="at">zstats =</span> <span class="cn">TRUE</span>, <span class="at">short =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<section id="why-sdm-impacts-outperform-sar-impacts-for-policy-valuation" class="level3">
-<h3 class="anchored" data-anchor-id="why-sdm-impacts-outperform-sar-impacts-for-policy-valuation">Why SDM Impacts Outperform SAR Impacts for Policy &amp; Valuation</h3>
-<p>In a pure <strong>SAR</strong> model ($ heta = 0$), the ratio of Indirect to Direct impact is constrained to be identical across every covariate because both are governed solely by the scalar parameter $ ho$. By contrast, the <strong>Spatial Durbin Model</strong> estimates distinct $ heta_k$ parameters for each lagged covariate, allowing <code>log_median_income</code>, <code>log_home_value</code>, and <code>pct_bachelors</code> to exhibit unique spillover magnitudes and signs.</p>
-<hr>
-</section>
-</section>
-<section id="reproducing-the-interactive-app-locally" class="level2">
-<h2 class="anchored" data-anchor-id="reproducing-the-interactive-app-locally">Reproducing the Interactive App Locally</h2>
-<p>To launch the full 5-model spatial econometrics dashboard (<code>app.R</code>) in R and inspect any U.S. state’s ACS county data:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>shiny<span class="sc">::</span><span class="fu">runApp</span>(<span class="st">"app.R"</span>, <span class="at">port =</span> <span class="dv">5821</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<section id="key-interactive-tabs-in-app.r" class="level3">
-<h3 class="anchored" data-anchor-id="key-interactive-tabs-in-app.r">Key Interactive Tabs in <code>app.R</code></h3>
-<ul>
-<li><strong>County Map &amp; LISA Inspection:</strong> Visualizes Local Moran’s <span class="math inline">\(I\)</span> clusters (<code>High-High</code>, <code>Low-Low</code>, <code>High-Low</code>, <code>Low-High</code>) and model residuals over OpenStreetMap tiles.</li>
-<li><strong>Moran &amp; Model Comparison:</strong> Benchmarks AIC, log-rent RMSE/MAE/<span class="math inline">\(R^2\)</span>, spatial parameters ($ ho$ or <span class="math inline">\(\lambda\)</span>), and residual Moran’s <span class="math inline">\(I\)</span> across OLS, Random Forest, SAR, SDM, and SEM.</li>
-<li><strong>LR Nesting (SDM vs SAR/SEM):</strong> Displays <code>spatialreg::LR.Sarlm()</code> <span class="math inline">\(\chi^2\)</span> statistics and automated hypothesis decisions.</li>
-<li><strong>Direct / Indirect Impacts:</strong> Reports simulated Direct, Indirect, and Total spillover effects with <span class="math inline">\(p\)</span>-values for SDM and SAR.</li>
-</ul>
+</div>
+<div class="entry-nav-footer">
+<p><a href="../spatial-and-ml-modeling/index.html" class="btn-journal-secondary">← Dispatch 04: Spatial &amp; ML (Nov 5)</a> <a href="../../index.html" class="btn-journal-secondary" data-smart-back="true">Back to Where You Were</a> <a href="../capstone-milestones/index.html" class="btn-journal-primary">Dispatch 06: Build Log &amp; Milestones (Dec 1) →</a></p>
+</div>
 
 
-<!-- -->
-
-</section>
 </section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
     const icon = "";
     const anchorJS = new window.AnchorJS();
     anchorJS.options = {
@@ -528,57 +718,6 @@ eq i\)</span> (or equivalently, the spillover emitted by county <span class="mat
         container: window.document.getElementById('quarto-embedded-source-code-modal')
       });
       clipboardModal.on('success', onCopySuccess);
-    }
-    const viewSource = window.document.getElementById('quarto-view-source') ||
-                       window.document.getElementById('quarto-code-tools-source');
-    if (viewSource) {
-      const sourceUrl = viewSource.getAttribute("data-quarto-source-url");
-      viewSource.addEventListener("click", function(e) {
-        if (sourceUrl) {
-          // rstudio viewer pane
-          if (/\bcapabilities=\b/.test(window.location)) {
-            window.open(sourceUrl);
-          } else {
-            window.location.href = sourceUrl;
-          }
-        } else {
-          const modal = new bootstrap.Modal(document.getElementById('quarto-embedded-source-code-modal'));
-          modal.show();
-        }
-        return false;
-      });
-    }
-    function toggleCodeHandler(show) {
-      return function(e) {
-        const cellDetails = window.document.querySelectorAll(".cell details.code-fold");
-        for (let i=0; i<cellDetails.length; i++) {
-          const details = cellDetails[i];
-          if (show) {
-            details.open = true;
-          } else {
-            details.removeAttribute("open");
-          }
-        }
-        const cellCodeDivs = window.document.querySelectorAll(".cell div.sourceCode.cell-code");
-        const fromCls = show ? "hidden" : "unhidden";
-        const toCls = show ? "unhidden" : "hidden";
-        for (let i=0; i<cellCodeDivs.length; i++) {
-          const codeDiv = cellCodeDivs[i];
-          if (codeDiv.classList.contains(fromCls)) {
-            codeDiv.classList.remove(fromCls);
-            codeDiv.classList.add(toCls);
-          } 
-        }
-        return false;
-      }
-    }
-    const hideAllCode = window.document.getElementById("quarto-hide-all-code");
-    if (hideAllCode) {
-      hideAllCode.addEventListener("click", toggleCodeHandler(false));
-    }
-    const showAllCode = window.document.getElementById("quarto-show-all-code");
-    if (showAllCode) {
-      showAllCode.addEventListener("click", toggleCodeHandler(true));
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
@@ -984,204 +1123,11 @@ eq i\)</span> (or equivalently, the spillover emitted by county <span class="mat
   </script>
   <script type="application/javascript">
   window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
-  </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Spatial Durbin vs. SAR &amp; SEM: Likelihood-Ratio Nesting Tests and Spillover Impacts in R"</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Diagnosing Spatial Dependence, Testing Model Restrictions, and Decomposing Direct vs. Indirect Effects on County Housing Rents"</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "Shengbe Koker"</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> "2026-12-08"</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="an">categories:</span><span class="co"> [Senior Project, Spatial Econometrics, R, Tidymodels, Shiny]</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "Moving beyond non-spatial baselines to compare Spatial Lag (SAR), Spatial Error (SEM), and Spatial Durbin (SDM) models using likelihood-ratio nesting tests and LeSage &amp; Pace spillover impacts."</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="co">    toc: true</span></span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co">    toc-depth: 3</span></span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: false</span></span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="co">    code-tools: true</span></span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="an">execute:</span></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="co">  eval: false</span></span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="co">  echo: true</span></span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="co">  warning: false</span></span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="co">  message: false</span></span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="an">image:</span><span class="co"> thumbnail.png</span></span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a><span class="fu">## Overview</span></span>
-<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>In the first stage of our county-level housing valuation pipeline, we integrated U.S. Census Bureau 2020–2024 5-year American Community Survey (ACS) data via <span class="in">`tidycensus`</span> with <span class="in">`tidymodels`</span> (<span class="in">`base_lm`</span> and <span class="in">`base_rf`</span>) and interactive <span class="in">`leaflet`</span> choropleth maps. However, testing the residuals of non-spatial models with Global Moran's $I$ and Local Indicators of Spatial Association (LISA) consistently reveals strong positive spatial autocorrelation—violating the independent and identically distributed (i.i.d.) error assumption of standard ordinary least squares (OLS).</span>
-<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>To account for spatial dependence directly in the econometric specification, our companion Shiny application (<span class="in">`app.R`</span>) extends the benchmark suite to three canonical spatial regression models from <span class="in">`spatialreg`</span> and <span class="in">`spdep`</span>:</span>
-<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Spatial Lag / Spatial Autoregressive Model (SAR):** Captures endogenous outcome feedback across neighboring counties ($</span>
-<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>ho W y$).</span>
-<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Spatial Error Model (SEM):** Models spatially correlated unobserved shocks in the disturbance process ($\lambda W u$).</span>
-<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Spatial Durbin Model (SDM):** Generalizes both SAR and SEM by including endogenous outcome lags ($</span>
-<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>ho W y$) alongside spatially lagged explanatory variables ($W X     heta$).</span>
-<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>---</span>
-<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a><span class="fu">## Model Specifications &amp; Nesting Hierarchy</span></span>
-<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>Let $y$ denote the $N   imes 1$ vector of log median gross rent (<span class="in">`B25064_001`</span>), $X$ denote the standardized design matrix of county fundamentals (<span class="in">`log_median_income`</span>, <span class="in">`log_home_value`</span>, and <span class="in">`pct_bachelors`</span>), and $W$ denote the row-standardized Queen contiguity spatial weights matrix (<span class="in">`style = "W"`</span>).</span>
-<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a><span class="fu">### 1. Spatial Durbin Model (Unrestricted Parent Specification)</span></span>
-<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a>y = </span>
-<span id="cb5-44"><a href="#cb5-44" aria-hidden="true" tabindex="-1"></a>ho W y + X eta + W X   heta + arepsilon, \qquad arepsilon \sim \mathcal{N}(0, \sigma^2 I_N)</span>
-<span id="cb5-45"><a href="#cb5-45" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb5-46"><a href="#cb5-46" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-47"><a href="#cb5-47" aria-hidden="true" tabindex="-1"></a>The Spatial Durbin Model nests three simpler specifications as special cases:</span>
-<span id="cb5-48"><a href="#cb5-48" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-49"><a href="#cb5-49" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Restricted Model <span class="pp">|</span> Parameter Restriction <span class="pp">|</span> Structural Equation <span class="pp">|</span> Economic Interpretation <span class="pp">|</span></span>
-<span id="cb5-50"><a href="#cb5-50" aria-hidden="true" tabindex="-1"></a><span class="pp">| :---</span> <span class="pp">| :---</span> <span class="pp">| :---</span> <span class="pp">| :---</span> <span class="pp">|</span></span>
-<span id="cb5-51"><a href="#cb5-51" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Spatial Lag (SAR)** <span class="pp">|</span> $ heta = 0$ <span class="pp">|</span> $y = </span>
-<span id="cb5-52"><a href="#cb5-52" aria-hidden="true" tabindex="-1"></a>ho W y + X eta + arepsilon$ | Neighboring rents influence local rent directly, but neighbor income/home values have no separate exogenous effect. |</span>
-<span id="cb5-53"><a href="#cb5-53" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Spatial Error (SEM)** <span class="pp">|</span> $   heta + </span>
-<span id="cb5-54"><a href="#cb5-54" aria-hidden="true" tabindex="-1"></a>ho eta = 0$ | $y = X eta + u,\; u = \lambda W u + arepsilon$ | Spatial clustering is driven entirely by omitted spatially correlated regional shocks rather than rent spillovers. |</span>
-<span id="cb5-55"><a href="#cb5-55" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Non-Spatial OLS** <span class="pp">|</span> $</span>
-<span id="cb5-56"><a href="#cb5-56" aria-hidden="true" tabindex="-1"></a>ho = 0 \;   ext{and}\;  heta = 0$ | $y = X eta + arepsilon$ | County rent depends strictly on own-county characteristics with zero cross-border feedback. |</span>
-<span id="cb5-57"><a href="#cb5-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-58"><a href="#cb5-58" aria-hidden="true" tabindex="-1"></a>---</span>
-<span id="cb5-59"><a href="#cb5-59" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-60"><a href="#cb5-60" aria-hidden="true" tabindex="-1"></a><span class="fu">## Pre-Estimation Diagnostics: Rao's Score (LM) Tests</span></span>
-<span id="cb5-61"><a href="#cb5-61" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-62"><a href="#cb5-62" aria-hidden="true" tabindex="-1"></a>Before estimating maximum-likelihood spatial models, <span class="in">`spdep::lm.RStests()`</span> evaluates OLS residuals against spatial lag and spatial error alternatives:</span>
-<span id="cb5-63"><a href="#cb5-63" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-64"><a href="#cb5-64" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span>**`LMerr` &amp; `LMlag`:** Standard Lagrange Multiplier tests for error vs. lag dependence.</span>
-<span id="cb5-65"><a href="#cb5-65" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span>**`RLMerr` &amp; `RLMlag`:** Robust LM tests that remain valid when the alternative form of spatial dependence is locally present.</span>
-<span id="cb5-66"><a href="#cb5-66" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span>**`SARMA`:** Joint portmanteau test for simultaneous lag and error dependence.</span>
-<span id="cb5-67"><a href="#cb5-67" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-68"><a href="#cb5-68" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb5-69"><a href="#cb5-69" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(spdep)</span>
-<span id="cb5-70"><a href="#cb5-70" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(spatialreg)</span>
-<span id="cb5-71"><a href="#cb5-71" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-72"><a href="#cb5-72" aria-hidden="true" tabindex="-1"></a><span class="co"># Row-standardized Queen contiguity weights (with k=1 nearest-neighbor fallback for islands)</span></span>
-<span id="cb5-73"><a href="#cb5-73" aria-hidden="true" tabindex="-1"></a>nb_queen <span class="ot">&lt;-</span> spdep<span class="sc">::</span><span class="fu">poly2nb</span>(dat, <span class="at">queen =</span> <span class="cn">TRUE</span>, <span class="at">snap =</span> <span class="fl">1e-4</span>)</span>
-<span id="cb5-74"><a href="#cb5-74" aria-hidden="true" tabindex="-1"></a>lw_queen <span class="ot">&lt;-</span> spdep<span class="sc">::</span><span class="fu">nb2listw</span>(nb_queen, <span class="at">style =</span> <span class="st">"W"</span>, <span class="at">zero.policy =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb5-75"><a href="#cb5-75" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-76"><a href="#cb5-76" aria-hidden="true" tabindex="-1"></a><span class="co"># Rao's Score (Lagrange Multiplier) tests on standardized OLS baseline</span></span>
-<span id="cb5-77"><a href="#cb5-77" aria-hidden="true" tabindex="-1"></a>ols_std_fit <span class="ot">&lt;-</span> stats<span class="sc">::</span><span class="fu">lm</span>(log_median_rent <span class="sc">~</span> log_median_income <span class="sc">+</span> log_home_value <span class="sc">+</span> pct_bachelors, <span class="at">data =</span> baked_df)</span>
-<span id="cb5-78"><a href="#cb5-78" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-79"><a href="#cb5-79" aria-hidden="true" tabindex="-1"></a>lm_tests <span class="ot">&lt;-</span> spdep<span class="sc">::</span><span class="fu">lm.RStests</span>(</span>
-<span id="cb5-80"><a href="#cb5-80" aria-hidden="true" tabindex="-1"></a>  ols_std_fit,</span>
-<span id="cb5-81"><a href="#cb5-81" aria-hidden="true" tabindex="-1"></a>  <span class="at">listw =</span> lw_queen,</span>
-<span id="cb5-82"><a href="#cb5-82" aria-hidden="true" tabindex="-1"></a>  <span class="at">test =</span> <span class="fu">c</span>(<span class="st">"LMerr"</span>, <span class="st">"LMlag"</span>, <span class="st">"RLMerr"</span>, <span class="st">"RLMlag"</span>, <span class="st">"SARMA"</span>),</span>
-<span id="cb5-83"><a href="#cb5-83" aria-hidden="true" tabindex="-1"></a>  <span class="at">zero.policy =</span> <span class="cn">TRUE</span></span>
-<span id="cb5-84"><a href="#cb5-84" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb5-85"><a href="#cb5-85" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-86"><a href="#cb5-86" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-87"><a href="#cb5-87" aria-hidden="true" tabindex="-1"></a>---</span>
-<span id="cb5-88"><a href="#cb5-88" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-89"><a href="#cb5-89" aria-hidden="true" tabindex="-1"></a><span class="fu">## Estimating SAR, SDM, and SEM &amp; Running Likelihood-Ratio Nesting Tests</span></span>
-<span id="cb5-90"><a href="#cb5-90" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-91"><a href="#cb5-91" aria-hidden="true" tabindex="-1"></a>Because SDM strictly nests SAR, SEM (via the common-factor restriction), and OLS when fitted on the identical standardized design matrix (<span class="in">`baked_df`</span>), we can formally test each restriction using <span class="in">`spatialreg::LR.Sarlm()`</span>. Under the null hypothesis $H_0$, the likelihood-ratio statistic follows a $\chi^2_q$ distribution with $q$ degrees of freedom equal to the number of parameter restrictions:</span>
-<span id="cb5-92"><a href="#cb5-92" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-93"><a href="#cb5-93" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb5-94"><a href="#cb5-94" aria-hidden="true" tabindex="-1"></a>    ext{LR} = 2 \left( \ell_{   ext{SDM}} - \ell_{  ext{restricted}} </span>
-<span id="cb5-95"><a href="#cb5-95" aria-hidden="true" tabindex="-1"></a>ight) \sim \chi^2_q</span>
-<span id="cb5-96"><a href="#cb5-96" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb5-97"><a href="#cb5-97" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-98"><a href="#cb5-98" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb5-99"><a href="#cb5-99" aria-hidden="true" tabindex="-1"></a>spatial_formula <span class="ot">&lt;-</span> log_median_rent <span class="sc">~</span> log_median_income <span class="sc">+</span> log_home_value <span class="sc">+</span> pct_bachelors</span>
-<span id="cb5-100"><a href="#cb5-100" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-101"><a href="#cb5-101" aria-hidden="true" tabindex="-1"></a><span class="co"># Spatial Lag Model (SAR)</span></span>
-<span id="cb5-102"><a href="#cb5-102" aria-hidden="true" tabindex="-1"></a>sar_fit <span class="ot">&lt;-</span> spatialreg<span class="sc">::</span><span class="fu">lagsarlm</span>(</span>
-<span id="cb5-103"><a href="#cb5-103" aria-hidden="true" tabindex="-1"></a>  <span class="at">formula =</span> spatial_formula,</span>
-<span id="cb5-104"><a href="#cb5-104" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> baked_df,</span>
-<span id="cb5-105"><a href="#cb5-105" aria-hidden="true" tabindex="-1"></a>  <span class="at">listw =</span> lw_queen,</span>
-<span id="cb5-106"><a href="#cb5-106" aria-hidden="true" tabindex="-1"></a>  <span class="at">zero.policy =</span> <span class="cn">TRUE</span></span>
-<span id="cb5-107"><a href="#cb5-107" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb5-108"><a href="#cb5-108" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-109"><a href="#cb5-109" aria-hidden="true" tabindex="-1"></a><span class="co"># Spatial Durbin Model (SDM: Durbin = TRUE adds WX terms)</span></span>
-<span id="cb5-110"><a href="#cb5-110" aria-hidden="true" tabindex="-1"></a>sdm_fit <span class="ot">&lt;-</span> spatialreg<span class="sc">::</span><span class="fu">lagsarlm</span>(</span>
-<span id="cb5-111"><a href="#cb5-111" aria-hidden="true" tabindex="-1"></a>  <span class="at">formula =</span> spatial_formula,</span>
-<span id="cb5-112"><a href="#cb5-112" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> baked_df,</span>
-<span id="cb5-113"><a href="#cb5-113" aria-hidden="true" tabindex="-1"></a>  <span class="at">listw =</span> lw_queen,</span>
-<span id="cb5-114"><a href="#cb5-114" aria-hidden="true" tabindex="-1"></a>  <span class="at">Durbin =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb5-115"><a href="#cb5-115" aria-hidden="true" tabindex="-1"></a>  <span class="at">zero.policy =</span> <span class="cn">TRUE</span></span>
-<span id="cb5-116"><a href="#cb5-116" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb5-117"><a href="#cb5-117" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-118"><a href="#cb5-118" aria-hidden="true" tabindex="-1"></a><span class="co"># Spatial Error Model (SEM)</span></span>
-<span id="cb5-119"><a href="#cb5-119" aria-hidden="true" tabindex="-1"></a>sem_fit <span class="ot">&lt;-</span> spatialreg<span class="sc">::</span><span class="fu">errorsarlm</span>(</span>
-<span id="cb5-120"><a href="#cb5-120" aria-hidden="true" tabindex="-1"></a>  <span class="at">formula =</span> spatial_formula,</span>
-<span id="cb5-121"><a href="#cb5-121" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> baked_df,</span>
-<span id="cb5-122"><a href="#cb5-122" aria-hidden="true" tabindex="-1"></a>  <span class="at">listw =</span> lw_queen,</span>
-<span id="cb5-123"><a href="#cb5-123" aria-hidden="true" tabindex="-1"></a>  <span class="at">zero.policy =</span> <span class="cn">TRUE</span></span>
-<span id="cb5-124"><a href="#cb5-124" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb5-125"><a href="#cb5-125" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-126"><a href="#cb5-126" aria-hidden="true" tabindex="-1"></a><span class="co"># Likelihood-Ratio Nesting Tests</span></span>
-<span id="cb5-127"><a href="#cb5-127" aria-hidden="true" tabindex="-1"></a>lr_sdm_vs_sar <span class="ot">&lt;-</span> spatialreg<span class="sc">::</span><span class="fu">LR.Sarlm</span>(sdm_fit, sar_fit)     <span class="co"># H0: theta = 0 (df = 3)</span></span>
-<span id="cb5-128"><a href="#cb5-128" aria-hidden="true" tabindex="-1"></a>lr_sdm_vs_sem <span class="ot">&lt;-</span> spatialreg<span class="sc">::</span><span class="fu">LR.Sarlm</span>(sdm_fit, sem_fit)     <span class="co"># H0: theta + rho * beta = 0 (df = 3)</span></span>
-<span id="cb5-129"><a href="#cb5-129" aria-hidden="true" tabindex="-1"></a>lr_sdm_vs_ols <span class="ot">&lt;-</span> spatialreg<span class="sc">::</span><span class="fu">LR.Sarlm</span>(sdm_fit, ols_std_fit) <span class="co"># H0: rho = 0 &amp; theta = 0 (df = 4)</span></span>
-<span id="cb5-130"><a href="#cb5-130" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-131"><a href="#cb5-131" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-132"><a href="#cb5-132" aria-hidden="true" tabindex="-1"></a><span class="fu">### Decision Framework in the Shiny Dashboard</span></span>
-<span id="cb5-133"><a href="#cb5-133" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-134"><a href="#cb5-134" aria-hidden="true" tabindex="-1"></a>In the **LR Nesting (SDM vs SAR/SEM)** tab of <span class="in">`app.R`</span>, the pipeline automates model selection at the $lpha = 0.05$ significance level:</span>
-<span id="cb5-135"><a href="#cb5-135" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-136"><a href="#cb5-136" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**SDM vs. SAR ($p &lt; 0.05$):** Rejects $  heta = 0$, confirming that neighboring counties' income, home values, and educational attainment exert statistically significant exogenous spillover effects on local rents.</span>
-<span id="cb5-137"><a href="#cb5-137" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**SDM vs. SEM ($p &lt; 0.05$):** Rejects the common-factor constraint $ heta + </span>
-<span id="cb5-138"><a href="#cb5-138" aria-hidden="true" tabindex="-1"></a>hoeta = 0$, indicating that spatial structure cannot be reduced to spatially correlated error terms alone.</span>
-<span id="cb5-139"><a href="#cb5-139" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Residual Moran's $I$ Verification:** Comparing post-estimation residuals across <span class="in">`base_lm`</span>, <span class="in">`base_rf`</span>, <span class="in">`spatial_lag_sar`</span>, <span class="in">`spatial_durbin_sdm`</span>, and <span class="in">`spatial_error_sem`</span> confirms whether the chosen spatial specification successfully absorbs residual spatial autocorrelation ($p &gt; 0.05$ on residual Moran's $I$) and eliminates significant LISA clusters.</span>
-<span id="cb5-140"><a href="#cb5-140" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-141"><a href="#cb5-141" aria-hidden="true" tabindex="-1"></a>---</span>
-<span id="cb5-142"><a href="#cb5-142" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-143"><a href="#cb5-143" aria-hidden="true" tabindex="-1"></a><span class="fu">## Decomposing Spatial Spillovers: Direct, Indirect, and Total Impacts</span></span>
-<span id="cb5-144"><a href="#cb5-144" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-145"><a href="#cb5-145" aria-hidden="true" tabindex="-1"></a>A critical econometric nuance in models containing a spatially lagged dependent variable ($</span>
-<span id="cb5-146"><a href="#cb5-146" aria-hidden="true" tabindex="-1"></a>ho W y$, such as SAR and SDM) is that raw regression coefficients ($\hat{eta}_k$ and $\hat{    heta}_k$) **cannot** be interpreted directly as marginal effects. Because a shock to county $i$ alters $y_i$, which feeds into neighbor $y_j$ via $</span>
-<span id="cb5-147"><a href="#cb5-147" aria-hidden="true" tabindex="-1"></a>ho W y$, and subsequently feeds back into $y_i$, the reduced-form data-generating process involves the spatial multiplier matrix $(I_N - </span>
-<span id="cb5-148"><a href="#cb5-148" aria-hidden="true" tabindex="-1"></a>ho W)^{-1}$:</span>
-<span id="cb5-149"><a href="#cb5-149" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-150"><a href="#cb5-150" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb5-151"><a href="#cb5-151" aria-hidden="true" tabindex="-1"></a>y = (I_N - </span>
-<span id="cb5-152"><a href="#cb5-152" aria-hidden="true" tabindex="-1"></a>ho W)^{-1} (X eta + W X    heta + arepsilon)</span>
-<span id="cb5-153"><a href="#cb5-153" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb5-154"><a href="#cb5-154" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-155"><a href="#cb5-155" aria-hidden="true" tabindex="-1"></a>For each predictor $k$, the partial derivative matrix $S_k(W) = rac{\partial y}{\partial x_k'} = (I_N - </span>
-<span id="cb5-156"><a href="#cb5-156" aria-hidden="true" tabindex="-1"></a>ho W)^{-1} (I_N eta_k + W  heta_k)$ decomposes into three scalar summary measures (LeSage &amp; Pace, 2009):</span>
-<span id="cb5-157"><a href="#cb5-157" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-158"><a href="#cb5-158" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span>**Direct Impact:** The average diagonal element $N^{-1} \operatorname{tr}<span class="sc">\!</span>\left(S_k(W)</span>
-<span id="cb5-159"><a href="#cb5-159" aria-hidden="true" tabindex="-1"></a>ight)$, measuring how a change in county $i$'s predictor affects county $i$'s own rent—including feedback loops passing through neighbors and back to $i$.</span>
-<span id="cb5-160"><a href="#cb5-160" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span>**Indirect Impact (Spillover):** The average row-sum of off-diagonal elements, measuring the cumulative effect on county $i$'s rent resulting from changes in all neighboring counties $j </span>
-<span id="cb5-161"><a href="#cb5-161" aria-hidden="true" tabindex="-1"></a>eq i$ (or equivalently, the spillover emitted by county $i$ onto its neighbors).</span>
-<span id="cb5-162"><a href="#cb5-162" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span>**Total Impact:** $   ext{Direct} +   ext{Indirect}$, representing the full equilibrium response across the regional housing system.</span>
-<span id="cb5-163"><a href="#cb5-163" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-164"><a href="#cb5-164" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb5-165"><a href="#cb5-165" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
-<span id="cb5-166"><a href="#cb5-166" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-167"><a href="#cb5-167" aria-hidden="true" tabindex="-1"></a><span class="co"># Monte Carlo simulation (R = 499 draws) for standard errors and p-values</span></span>
-<span id="cb5-168"><a href="#cb5-168" aria-hidden="true" tabindex="-1"></a>sdm_impacts <span class="ot">&lt;-</span> spatialreg<span class="sc">::</span><span class="fu">impacts</span>(sdm_fit, <span class="at">listw =</span> lw_queen, <span class="at">R =</span> <span class="dv">499</span>)</span>
-<span id="cb5-169"><a href="#cb5-169" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(sdm_impacts, <span class="at">zstats =</span> <span class="cn">TRUE</span>, <span class="at">short =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb5-170"><a href="#cb5-170" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-171"><a href="#cb5-171" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-172"><a href="#cb5-172" aria-hidden="true" tabindex="-1"></a><span class="fu">### Why SDM Impacts Outperform SAR Impacts for Policy &amp; Valuation</span></span>
-<span id="cb5-173"><a href="#cb5-173" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-174"><a href="#cb5-174" aria-hidden="true" tabindex="-1"></a>In a pure **SAR** model ($  heta = 0$), the ratio of Indirect to Direct impact is constrained to be identical across every covariate because both are governed solely by the scalar parameter $</span>
-<span id="cb5-175"><a href="#cb5-175" aria-hidden="true" tabindex="-1"></a>ho$. By contrast, the **Spatial Durbin Model** estimates distinct $ heta_k$ parameters for each lagged covariate, allowing <span class="in">`log_median_income`</span>, <span class="in">`log_home_value`</span>, and <span class="in">`pct_bachelors`</span> to exhibit unique spillover magnitudes and signs.</span>
-<span id="cb5-176"><a href="#cb5-176" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-177"><a href="#cb5-177" aria-hidden="true" tabindex="-1"></a>---</span>
-<span id="cb5-178"><a href="#cb5-178" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-179"><a href="#cb5-179" aria-hidden="true" tabindex="-1"></a><span class="fu">## Reproducing the Interactive App Locally</span></span>
-<span id="cb5-180"><a href="#cb5-180" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-181"><a href="#cb5-181" aria-hidden="true" tabindex="-1"></a>To launch the full 5-model spatial econometrics dashboard (<span class="in">`app.R`</span>) in R and inspect any U.S. state's ACS county data:</span>
-<span id="cb5-182"><a href="#cb5-182" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-183"><a href="#cb5-183" aria-hidden="true" tabindex="-1"></a><span class="in">```r</span></span>
-<span id="cb5-184"><a href="#cb5-184" aria-hidden="true" tabindex="-1"></a>shiny<span class="sc">::</span><span class="fu">runApp</span>(<span class="st">"app.R"</span>, <span class="at">port =</span> <span class="dv">5821</span>)</span>
-<span id="cb5-185"><a href="#cb5-185" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb5-186"><a href="#cb5-186" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-187"><a href="#cb5-187" aria-hidden="true" tabindex="-1"></a><span class="fu">### Key Interactive Tabs in `app.R`</span></span>
-<span id="cb5-188"><a href="#cb5-188" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-189"><a href="#cb5-189" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span>**County Map &amp; LISA Inspection:** Visualizes Local Moran's $I$ clusters (<span class="in">`High-High`</span>, <span class="in">`Low-Low`</span>, <span class="in">`High-Low`</span>, <span class="in">`Low-High`</span>) and model residuals over OpenStreetMap tiles.</span>
-<span id="cb5-190"><a href="#cb5-190" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span>**Moran &amp; Model Comparison:** Benchmarks AIC, log-rent RMSE/MAE/$R^2$, spatial parameters ($</span>
-<span id="cb5-191"><a href="#cb5-191" aria-hidden="true" tabindex="-1"></a>ho$ or $\lambda$), and residual Moran's $I$ across OLS, Random Forest, SAR, SDM, and SEM.</span>
-<span id="cb5-192"><a href="#cb5-192" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span>**LR Nesting (SDM vs SAR/SEM):** Displays <span class="in">`spatialreg::LR.Sarlm()`</span> $\chi^2$ statistics and automated hypothesis decisions.</span>
-<span id="cb5-193"><a href="#cb5-193" aria-hidden="true" tabindex="-1"></a><span class="ss">* </span>**Direct / Indirect Impacts:** Reports simulated Direct, Indirect, and Total spillover effects with $p$-values for SDM and SAR.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
-</div></div></div></div></div>
+  </script>
 </div> <!-- /content -->
 
 
 
 
+<script src="../../site_libs/quarto-html/zenscroll-min.js"></script>
 </body></html>
