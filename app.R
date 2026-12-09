@@ -279,7 +279,7 @@ ui <- bslib::page_fluid(
   ),
   shiny::tags$head(
     shiny::tags$meta(name = "viewport", content = "width=device-width, initial-scale=1"),
-    shiny::tags$link(rel = "stylesheet", href = "custom.css")
+    shiny::tags$meta(name = "viewport", content = "width=device-width, initial-scale=1.0"), shiny::tags$link(rel = "stylesheet", href = "custom.css"), shiny::tags$link(rel = "stylesheet", href = "mobile-scanner.css")
   ),
   shiny::div(
     class = "bbw-shell",
