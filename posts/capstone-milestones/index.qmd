@@ -27,7 +27,7 @@ categories: [Spatial Econometrics]
 | **Milestone 1** | 44-County U.S. Census ACS 5-Year API ingestion, shapefile joins & skewness diagnostics | [Dispatch 02](../project-proposal/index.html) · [Dispatch 03](../data-wrangling-and-eda/index.html) | **Shipped & Validated** |
 | **Milestone 2** | Queen contiguity matrix $W$, Global Moran’s $I$ ($0.64$) & 5-fold Tidymodels benchmarks | [Dispatch 04](../spatial-and-ml-modeling/index.html) | **Shipped & Validated** |
 | **Milestone 3** | Spatial Durbin (`SDM`) vs. `SAR`/`SEM` Likelihood-Ratio tests & spillover impacts | [Dispatch 05](../spatial-durbin-lr-spillovers/index.html) | **Shipped & Validated** |
-| **Milestone 4** | Dual-market student rent benchmarks & interactive [44-County Rent & Buy Scanner](http://127.0.0.1:5823/) | [Dispatch 07](../milestone-3-idaho-student-rent/index.html) · [Dispatch 08](../idaho-housing-deep-dive/index.html) | **Actively Building Today** |
+| **Milestone 4** | Dual-market student rent benchmarks & interactive [44-County Rent & Buy Scanner](https://kshengbe-dot.shinyapps.io/idaho-housing-scanner/) | [Dispatch 07](../milestone-3-idaho-student-rent/index.html) · [Dispatch 08](../idaho-housing-deep-dive/index.html) | **Actively Building Today** |
 
 <div class="work-links-box">
   <h4>Relevant Work, Code &amp; Connected Dispatches</h4>

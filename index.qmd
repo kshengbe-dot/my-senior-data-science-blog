@@ -31,7 +31,7 @@ title-block-banner: false
 
 ::: {.status-strip}
 <div><span class="live-pulse-dot"></span><strong>Live Newsroom &amp; Build Status (Dec 9, 2026):</strong> Started <strong>Sep 22, 2026</strong> and actively building today — all 4 capstone milestones linked across 8 investigative dispatches and our interactive 44-County Rent &amp; Buy Scanner.</div>
-<a href="http://127.0.0.1:5823/" target="_blank" style="font-weight:700; color:inherit; text-decoration:underline;">Open 44-County Scanner &#8599;</a>
+<a href="https://kshengbe-dot.shinyapps.io/idaho-housing-scanner/" target="_blank" style="font-weight:700; color:inherit; text-decoration:underline;">Open 44-County Scanner &#8599;</a>
 :::
 
 <div class="kpi-grid">

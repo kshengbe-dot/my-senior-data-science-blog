@@ -60,7 +60,7 @@ ggplot(df_eda, aes(x = rent)) +
   <ul class="work-links-list">
   <li>&#8594; <a href="../project-proposal/index.html">Previous Dispatch: Milestone 1 Blueprint (Oct 4)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Review the econometric specification behind these features</span></li>
   <li>&#8594; <a href="../spatial-and-ml-modeling/index.html">Next Dispatch: Milestone 2 Spatial & ML Benchmarks (Nov 5)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Using this cleaned panel to compute Moran’s I and 5-fold CV models</span></li>
-  <li>&#8594; <a href="http://127.0.0.1:5823/" target="_blank" rel="noopener">Live 44-County Scanner Data Explorer</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Inspect cleaned county-level rent and income metrics interactively</span></li>
+  <li>&#8594; <a href="https://kshengbe-dot.shinyapps.io/idaho-housing-scanner/" target="_blank" rel="noopener">Live 44-County Scanner Data Explorer</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Inspect cleaned county-level rent and income metrics interactively</span></li>
   <li>&#8594; <a href="../capstone-milestones/index.html">Milestone Command Log</a> — <span style="color:var(--text-muted); font-size:0.9rem;">See Milestone 1 marked Shipped & Validated</span></li>
   </ul>
 </div>

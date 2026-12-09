@@ -77,7 +77,7 @@ ggplot(regions, aes(x = submarket, y = median_rent)) +
   <ul class="work-links-list">
   <li>&#8594; <a href="../capstone-milestones/index.html">Milestone Command Log (All 4 Phases)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Live status of every build milestone since Sep 22, 2026</span></li>
   <li>&#8594; <a href="https://github.com/kshengbe-dot/my-senior-data-science-blog" target="_blank" rel="noopener">GitHub Repository: my-senior-data-science-blog</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Full R, Quarto, and spatial modeling source repository</span></li>
-  <li>&#8594; <a href="http://127.0.0.1:5823/" target="_blank" rel="noopener">Interactive 44-County Rent & Buy Scanner</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Explore live county-by-county rent and valuation outputs</span></li>
+  <li>&#8594; <a href="https://kshengbe-dot.shinyapps.io/idaho-housing-scanner/" target="_blank" rel="noopener">Interactive 44-County Rent & Buy Scanner</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Explore live county-by-county rent and valuation outputs</span></li>
   <li>&#8594; <a href="../project-proposal/index.html">Next Dispatch: Milestone 1 Research Blueprint (Oct 4)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Formalizing Census variables and spatial weight matrices</span></li>
   </ul>
 </div>

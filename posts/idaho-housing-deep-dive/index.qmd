@@ -93,7 +93,7 @@ ggplot(sp, aes(x = reorder(corridor, spillover), y = spillover)) +
 <div class="work-links-box">
   <h4>Relevant Work, Code &amp; Connected Dispatches</h4>
   <ul class="work-links-list">
-  <li>&#8594; <a href="http://127.0.0.1:5823/" target="_blank" rel="noopener">Launch Interactive 44-County Rent & Buy Scanner</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Live spatial dashboard built from Milestones 1–4</span></li>
+  <li>&#8594; <a href="https://kshengbe-dot.shinyapps.io/idaho-housing-scanner/" target="_blank" rel="noopener">Launch Interactive 44-County Rent & Buy Scanner</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Live spatial dashboard built from Milestones 1–4</span></li>
   <li>&#8594; <a href="../capstone-milestones/index.html">Milestone Command Log (Sep 22 – Dec 9, 2026)</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Full chronological build ledger across all 4 milestones</span></li>
   <li>&#8594; <a href="../spatial-durbin-lr-spillovers/index.html">Dispatch 05: Spatial Durbin LR Proof</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Econometric proof behind the corridor spillover chart below</span></li>
   <li>&#8594; <a href="../milestone-3-idaho-student-rent/index.html">Dispatch 07: Per-Bed Student Rent Audit</a> — <span style="color:var(--text-muted); font-size:0.9rem;">Detailed per-bed contract tables across BYU-I, U of I, ISU, and Boise State</span></li>
@@ -103,5 +103,5 @@ ggplot(sp, aes(x = reorder(corridor, spillover), y = spillover)) +
 <div class="entry-nav-footer">
   <a href="../milestone-3-idaho-student-rent/index.html" class="btn-journal-secondary">&larr; Dispatch 07: Student Rent (Dec 5)</a>
   <a href="../../index.html" class="btn-journal-secondary" data-smart-back="true">Back to Where You Were</a>
-  <a href="http://127.0.0.1:5823/" class="btn-journal-primary">Open Live 44-County Scanner &rarr;</a>
+  <a href="https://kshengbe-dot.shinyapps.io/idaho-housing-scanner/" class="btn-journal-primary">Open Live 44-County Scanner &rarr;</a>
 </div>
