@@ -67,3 +67,4 @@ pre, code {
   color: #dbeafe !important;
   border-color: var(--bbw-border) !important;
 }
+.editorial-hero{border-radius:20px;padding:3rem 2.25rem;margin:1.25rem 0 2rem 0;background:linear-gradient(135deg,#0b132b,#172554 55%,#0e7490);border:1px solid rgba(96,165,250,0.35);animation:fadeUp 0.7s ease both}.hero-title{font-size:clamp(2rem,3.6vw,3rem);font-weight:800;color:#fff;margin-bottom:0.85rem}.hero-lead{color:#cbd5e1;font-size:1.08rem;max-width:65ch}.hero-btn{display:inline-block;margin-top:1rem;padding:0.7rem 1.3rem;border-radius:12px;background:#3b82f6;color:#fff !important;font-weight:600;text-decoration:none}.quarto-grid-item{background:#0f172a !important;border:1px solid rgba(148,163,184,0.2) !important;border-radius:16px !important}.quarto-grid-item .card-title,.quarto-grid-item .card-text{color:#f1f5f9 !important}@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
