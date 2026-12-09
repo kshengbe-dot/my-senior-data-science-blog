@@ -7,10 +7,12 @@ library(tidyr)
 library(tibble)
 library(purrr)
 library(recipes)
+library(rsample)
 library(parsnip)
 library(workflows)
 library(workflowsets)
 library(tune)
+library(dials)
 library(yardstick)
 library(spdep)
 library(spatialreg)
@@ -27,6 +29,20 @@ lisa_palette_map <- c(
   "Low-High" = "#67a9cf",
   "Not Significant" = "#d9d9d9",
   "Missing" = "#9e9e9e"
+)
+
+# Major Idaho higher-education & international student county hubs
+idaho_campus_hubs <- tibble::tibble(
+  GEOID = c("16065", "16057", "16001", "16027", "16005", "16083", "16055"),
+  campus_hub = c(
+    "BYU-Idaho (Rexburg)",
+    "Univ. of Idaho (Moscow)",
+    "Boise State Univ. (Boise)",
+    "College of Idaho / CWI (Nampa-Caldwell)",
+    "Idaho State Univ. (Pocatello)",
+    "College of Southern Idaho (Twin Falls)",
+    "North Idaho College (Coeur d'Alene)"
+  )
 )
 
 classify_lisa <- function(z_val, lag_z_val, p_val, alpha = 0.05) {
@@ -118,15 +134,143 @@ assign_spatial_blocks <- function(coords_mat, v = 5L, seed = 2026L) {
   as.integer(km$cluster)
 }
 
-compute_spatial_cv_metrics <- function(dat_sf, rec, v = 5L, seed = 2026L) {
+predict_sar_oof <- function(sar_fit, test_baked, formula_obj) {
+  X_te <- stats::model.matrix(formula_obj, data = test_baked)
+  beta_hat <- stats::coef(sar_fit)
+  beta_vec <- beta_hat[colnames(X_te)]
+  rho_hat <- as.numeric(sar_fit$rho)
+  if (!is.finite(rho_hat) || abs(rho_hat) >= 0.999) {
+    rho_hat <- 0
+  }
+  as.numeric(X_te %*% beta_vec) / (1 - rho_hat)
+}
+
+predict_sdm_oof <- function(sdm_fit, all_baked, lw_full, train_idx, test_idx, formula_obj) {
+  X_all <- stats::model.matrix(formula_obj, data = all_baked)
+  pred_cols <- setdiff(colnames(X_all), "(Intercept)")
+
+  W_mat <- spdep::listw2mat(lw_full)
+  W_tt <- W_mat[test_idx, test_idx, drop = FALSE]
+  row_sums <- rowSums(W_tt)
+  W_tt_norm <- sweep(W_tt, 1, ifelse(row_sums > 0, row_sums, 1), "/")
+  W_tt_norm[row_sums == 0, ] <- 0
+
+  X_te <- X_all[test_idx, , drop = FALSE]
+  WX_te <- W_tt_norm %*% X_te[, pred_cols, drop = FALSE]
+  colnames(WX_te) <- paste0("lag.", pred_cols)
+
+  b_all <- stats::coef(sdm_fit)
+  b_x <- b_all[colnames(X_te)]
+  b_wx <- b_all[colnames(WX_te)]
+  b_wx[is.na(b_wx)] <- 0
+
+  rho_hat <- as.numeric(sdm_fit$rho)
+  if (!is.finite(rho_hat) || abs(rho_hat) >= 0.999) {
+    rho_hat <- 0
+  }
+
+  linear_part <- as.numeric(X_te %*% b_x + WX_te %*% b_wx)
+  linear_part / (1 - rho_hat)
+}
+
+predict_sem_oof <- function(sem_fit, test_baked, formula_obj) {
+  X_te <- stats::model.matrix(formula_obj, data = test_baked)
+  beta_hat <- stats::coef(sem_fit)
+  beta_vec <- beta_hat[colnames(X_te)]
+  as.numeric(X_te %*% beta_vec)
+}
+
+run_milestone3_pipeline <- function(dat_sf, rec_base, rec_eng, lw_full, v = 5L, seed = 2026L) {
   coords_mat <- sf::st_coordinates(sf::st_centroid(sf::st_geometry(dat_sf)))
   folds <- assign_spatial_blocks(coords_mat, v = v, seed = seed)
   fold_ids <- sort(unique(folds))
   n <- nrow(dat_sf)
+  model_df <- sf::st_drop_geometry(dat_sf)
+  model_df$spatial_block <- folds
+
+  splits_list <- purrr::map(fold_ids, function(b_id) {
+    rsample::make_splits(
+      list(
+        analysis = which(folds != b_id),
+        assessment = which(folds == b_id)
+      ),
+      data = model_df
+    )
+  })
+  spatial_rset <- rsample::manual_rset(
+    splits = splits_list,
+    ids = sprintf("Block_%d", fold_ids)
+  )
+
+  rf_tune_spec <- parsnip::rand_forest(
+    mtry = tune::tune(),
+    min_n = tune::tune(),
+    trees = 350
+  ) %>%
+    parsnip::set_engine("ranger", seed = seed) %>%
+    parsnip::set_mode("regression")
+
+  wf_tune_set <- workflowsets::workflow_set(
+    preproc = list(base = rec_base, eng_spatial = rec_eng),
+    models = list(
+      lm = parsnip::linear_reg() %>% parsnip::set_engine("lm"),
+      rf = rf_tune_spec
+    ),
+    cross = TRUE
+  ) %>%
+    workflowsets::option_add(
+      grid = tidyr::crossing(mtry = c(1L, 2L, 3L), min_n = c(2L, 5L, 8L)),
+      id = "base_rf"
+    ) %>%
+    workflowsets::option_add(
+      grid = tidyr::crossing(mtry = c(2L, 4L, 6L, 9L, 12L), min_n = c(2L, 5L, 8L)),
+      id = "eng_spatial_rf"
+    )
+
+  set.seed(seed)
+  tuned_res <- wf_tune_set %>%
+    workflowsets::workflow_map(
+      fn = "tune_grid",
+      resamples = spatial_rset,
+      metrics = yardstick::metric_set(yardstick::rmse, yardstick::mae, yardstick::rsq),
+      verbose = FALSE
+    )
+
+  tuning_leaderboard <- workflowsets::rank_results(
+    tuned_res,
+    rank_metric = "rmse",
+    select_best = TRUE
+  ) %>%
+    dplyr::filter(.metric %in% c("rmse", "rsq")) %>%
+    dplyr::select(wflow_id, model, .config, .metric, mean, std_err) %>%
+    tidyr::pivot_wider(names_from = .metric, values_from = c(mean, std_err)) %>%
+    dplyr::arrange(mean_rmse)
+
+  best_base_rf_params <- tune::select_best(
+    workflowsets::extract_workflow_set_result(tuned_res, id = "base_rf"),
+    metric = "rmse"
+  )
+  best_eng_rf_params <- tune::select_best(
+    workflowsets::extract_workflow_set_result(tuned_res, id = "eng_spatial_rf"),
+    metric = "rmse"
+  )
+
+  final_base_rf_wf <- tune::finalize_workflow(
+    tune::extract_workflow(wf_tune_set, id = "base_rf"),
+    best_base_rf_params
+  )
+  final_eng_rf_wf <- tune::finalize_workflow(
+    tune::extract_workflow(wf_tune_set, id = "eng_spatial_rf"),
+    best_eng_rf_params
+  )
+  final_base_lm_wf <- tune::extract_workflow(wf_tune_set, id = "base_lm")
+  final_eng_lm_wf <- tune::extract_workflow(wf_tune_set, id = "eng_spatial_lm")
 
   model_names <- c(
     "base_lm",
-    "base_rf",
+    "base_rf_tuned",
+    "eng_spatial_lm",
+    "eng_spatial_rf_tuned",
     "spatial_lag_sar",
     "spatial_durbin_sdm",
     "spatial_error_sem"
@@ -134,7 +278,6 @@ compute_spatial_cv_metrics <- function(dat_sf, rec, v = 5L, seed = 2026L) {
   oof_preds <- lapply(model_names, function(x) rep(NA_real_, n))
   names(oof_preds) <- model_names
 
-  model_df <- sf::st_drop_geometry(dat_sf)
   spatial_formula <- log_median_rent ~ log_median_income + log_home_value + pct_bachelors
 
   for (fid in fold_ids) {
@@ -147,80 +290,53 @@ compute_spatial_cv_metrics <- function(dat_sf, rec, v = 5L, seed = 2026L) {
     train_df <- model_df[train_idx, , drop = FALSE]
     test_df <- model_df[test_idx, , drop = FALSE]
 
-    # Fit preprocessing strictly inside training fold to prevent data leakage
-    prepped_fold <- recipes::prep(rec, training = train_df)
+    oof_preds[["base_lm"]][test_idx] <- stats::predict(
+      parsnip::fit(final_base_lm_wf, data = train_df), new_data = test_df
+    )$.pred
+    oof_preds[["base_rf_tuned"]][test_idx] <- stats::predict(
+      parsnip::fit(final_base_rf_wf, data = train_df), new_data = test_df
+    )$.pred
+    oof_preds[["eng_spatial_lm"]][test_idx] <- stats::predict(
+      parsnip::fit(final_eng_lm_wf, data = train_df), new_data = test_df
+    )$.pred
+    oof_preds[["eng_spatial_rf_tuned"]][test_idx] <- stats::predict(
+      parsnip::fit(final_eng_rf_wf, data = train_df), new_data = test_df
+    )$.pred
+
+    prepped_fold <- recipes::prep(rec_base, training = train_df)
     train_baked <- recipes::bake(prepped_fold, new_data = train_df)
     test_baked <- recipes::bake(prepped_fold, new_data = test_df)
+    all_baked <- recipes::bake(prepped_fold, new_data = model_df)
 
-    # 1. Non-spatial OLS (base_lm)
-    lm_fold <- stats::lm(spatial_formula, data = train_baked)
-    oof_preds[["base_lm"]][test_idx] <- as.numeric(stats::predict(lm_fold, newdata = test_baked))
-
-    # 2. Non-spatial Random Forest (base_rf)
-    rf_spec <- parsnip::rand_forest(trees = 300) %>%
-      parsnip::set_engine("ranger", seed = seed + fid) %>%
-      parsnip::set_mode("regression")
-    rf_fold <- parsnip::fit(rf_spec, spatial_formula, data = train_baked)
-    oof_preds[["base_rf"]][test_idx] <- stats::predict(rf_fold, new_data = test_baked)$.pred
-
-    # Build training-only spatial weights for spatialreg models
     lw_train <- build_queen_listw(dat_sf[train_idx, ])
     if (is.null(lw_train)) {
       next
     }
 
-    # Trend-only out-of-sample prediction (X_test * beta) for SAR
     sar_fold <- tryCatch(
       spatialreg::lagsarlm(spatial_formula, data = train_baked, listw = lw_train, zero.policy = TRUE),
       error = function(e) NULL
     )
     if (!is.null(sar_fold)) {
-      p_sar <- tryCatch(
-        as.numeric(stats::predict(sar_fold, newdata = test_baked, listw = lw_train, pred.type = "trend", zero.policy = TRUE)),
-        error = function(e) {
-          X_te <- stats::model.matrix(spatial_formula, data = test_baked)
-          as.numeric(X_te %*% stats::coef(sar_fold)[colnames(X_te)])
-        }
-      )
-      oof_preds[["spatial_lag_sar"]][test_idx] <- p_sar
+      oof_preds[["spatial_lag_sar"]][test_idx] <- predict_sar_oof(sar_fold, test_baked, spatial_formula)
     }
 
-    # Out-of-sample Spatial Durbin trend prediction (X_test * beta + W_test * X_test * theta)
     sdm_fold <- tryCatch(
       spatialreg::lagsarlm(spatial_formula, data = train_baked, listw = lw_train, Durbin = TRUE, zero.policy = TRUE),
       error = function(e) NULL
     )
     if (!is.null(sdm_fold)) {
-      lw_test <- build_queen_listw(dat_sf[test_idx, ])
-      p_sdm <- tryCatch({
-        if (!is.null(lw_test)) {
-          as.numeric(stats::predict(sdm_fold, newdata = test_baked, listw = lw_test, pred.type = "trend", zero.policy = TRUE))
-        } else {
-          as.numeric(stats::predict(sdm_fold, newdata = test_baked, listw = lw_train, pred.type = "trend", zero.policy = TRUE))
-        }
-      }, error = function(e) {
-        X_te <- stats::model.matrix(spatial_formula, data = test_baked)
-        b_all <- stats::coef(sdm_fold)
-        shared_cols <- intersect(colnames(X_te), names(b_all))
-        as.numeric(X_te[, shared_cols, drop = FALSE] %*% b_all[shared_cols])
-      })
-      oof_preds[["spatial_durbin_sdm"]][test_idx] <- p_sdm
+      oof_preds[["spatial_durbin_sdm"]][test_idx] <- predict_sdm_oof(
+        sdm_fold, all_baked, lw_full, train_idx, test_idx, spatial_formula
+      )
     }
 
-    # Out-of-sample Spatial Error trend prediction (X_test * beta)
     sem_fold <- tryCatch(
       spatialreg::errorsarlm(spatial_formula, data = train_baked, listw = lw_train, zero.policy = TRUE),
       error = function(e) NULL
     )
     if (!is.null(sem_fold)) {
-      p_sem <- tryCatch(
-        as.numeric(stats::predict(sem_fold, newdata = test_baked, listw = lw_train, pred.type = "trend", zero.policy = TRUE)),
-        error = function(e) {
-          X_te <- stats::model.matrix(spatial_formula, data = test_baked)
-          as.numeric(X_te %*% stats::coef(sem_fold)[colnames(X_te)])
-        }
-      )
-      oof_preds[["spatial_error_sem"]][test_idx] <- p_sem
+      oof_preds[["spatial_error_sem"]][test_idx] <- predict_sem_oof(sem_fold, test_baked, spatial_formula)
     }
   }
 
@@ -240,21 +356,36 @@ compute_spatial_cv_metrics <- function(dat_sf, rec, v = 5L, seed = 2026L) {
   list(
     blocks = folds,
     n_blocks = length(fold_ids),
-    summary = cv_summary
+    summary = cv_summary,
+    tuning_leaderboard = tuning_leaderboard,
+    final_workflows = list(
+      base_lm = final_base_lm_wf,
+      base_rf_tuned = final_base_rf_wf,
+      eng_spatial_lm = final_eng_lm_wf,
+      eng_spatial_rf_tuned = final_eng_rf_wf
+    ),
+    best_params = list(
+      base_rf = best_base_rf_params,
+      eng_spatial_rf = best_eng_rf_params
+    )
   )
 }
 
-build_leaflet_style <- function(df, map_metric, cluster_filter = "All Counties") {
+build_leaflet_style <- function(df, map_metric, filter_mode = "All Idaho Counties") {
   is_lisa <- map_metric == "lisa_cluster"
   is_div <- map_metric %in% c("resid_rent", "resid_log")
 
   metric_titles <- c(
     lisa_cluster = "LISA Cluster",
+    observed_rent = "Observed Rent ($/mo)",
+    rent_burden_pct = "Rent Share of Income (%)",
+    college_enrolled_pct = "College Enrollment Share (%)",
+    foreign_born_pct = "International / Foreign-Born (%)",
+    renter_share_pct = "Renter-Occupied Units (%)",
+    rent_moe = "ACS Rent MOE ($)",
     resid_log = "Log-Rent Residual",
     resid_rent = "Rent Residual ($)",
-    observed_rent = "Observed Rent ($)",
-    predicted_rent = "Predicted Rent ($)",
-    rent_moe = "ACS Rent MOE ($)"
+    predicted_rent = "Predicted Rent ($/mo)"
   )
   legend_title <- if (map_metric %in% names(metric_titles)) metric_titles[[map_metric]] else map_metric
 
@@ -303,16 +434,19 @@ build_leaflet_style <- function(df, map_metric, cluster_filter = "All Counties")
     )
   }
 
-  matching_n <- if (cluster_filter == "All Counties") {
-    nrow(df)
+  is_match <- if (filter_mode == "All Idaho Counties") {
+    rep(TRUE, nrow(df))
+  } else if (filter_mode == "Idaho University & College Hubs") {
+    df$is_campus_hub
   } else {
-    sum(as.character(df$lisa_cluster) == cluster_filter, na.rm = TRUE)
+    as.character(df$lisa_cluster) == filter_mode
   }
 
-  fill_opacity <- if (cluster_filter == "All Counties" || matching_n == 0) {
-    rep(0.82, nrow(df))
+  matching_n <- sum(is_match, na.rm = TRUE)
+  fill_opacity <- if (filter_mode == "All Idaho Counties" || matching_n == 0) {
+    rep(0.84, nrow(df))
   } else {
-    ifelse(as.character(df$lisa_cluster) == cluster_filter, 0.90, 0.20)
+    ifelse(is_match, 0.92, 0.18)
   }
 
   list(
@@ -376,18 +510,25 @@ extract_lr_row <- function(unrestricted_fit, restricted_fit, comparison_label, n
   )
 }
 
-build_rent_spatial_data <- function(state_code = "ID", year = 2024, alpha = 0.05, cv_folds = 5L) {
+build_idaho_student_rent_data <- function(year = 2024, alpha = 0.05, cv_folds = 5L) {
+  # ACS 5-year variables tailored to Idaho student & international student rental markets
   acs_vars <- c(
-    median_rent = "B25064_001",
-    median_income = "B19013_001",
-    median_home_value = "B25077_001",
-    total_pop = "B01003_001",
-    bachelors_plus = "B15003_022"
+    median_rent = "B25064_001",        # Median gross rent ($)
+    median_income = "B19013_001",      # Median household income ($)
+    median_home_value = "B25077_001",  # Median owner-occupied home value ($)
+    total_pop = "B01003_001",          # Total population
+    bachelors_plus = "B15003_022",     # Bachelor's degree attainment (25+)
+    college_undergrad = "B14001_008",  # Enrolled in college, undergraduate
+    college_grad = "B14001_009",       # Enrolled in graduate or professional school
+    foreign_born = "B05002_013",       # Foreign-born population (international residents/students)
+    non_citizen = "B05001_006",        # Non-U.S. citizen population (F-1/J-1/H-1B/visa holders)
+    renter_occ = "B25003_003",         # Renter-occupied housing units
+    tenure_total = "B25003_001"        # Total occupied housing units
   )
 
   raw_sf <- tidycensus::get_acs(
     geography = "county",
-    state = state_code,
+    state = "ID",
     variables = acs_vars,
     year = year,
     survey = "acs5",
@@ -400,56 +541,38 @@ build_rent_spatial_data <- function(state_code = "ID", year = 2024, alpha = 0.05
 
   dat <- raw_sf %>%
     sf::st_transform(4326) %>%
+    dplyr::left_join(idaho_campus_hubs, by = "GEOID") %>%
     dplyr::transmute(
       GEOID,
-      county = NAME,
+      county = gsub(", Idaho$", "", NAME),
+      campus_hub = dplyr::coalesce(campus_hub, "Non-hub Idaho county"),
+      is_campus_hub = !is.na(campus_hub) & campus_hub != "Non-hub Idaho county",
       median_rent = median_rentE,
       rent_moe = median_rentM,
+      annual_rent_est = 12 * median_rentE,
       median_income = median_incomeE,
+      rent_burden_pct = dplyr::if_else(median_incomeE > 0, 100 * (12 * median_rentE) / median_incomeE, NA_real_),
       median_home_value = median_home_valueE,
       total_pop = total_popE,
       pct_bachelors = dplyr::if_else(total_popE > 0, 100 * bachelors_plusE / total_popE, NA_real_),
+      college_enrolled_pct = dplyr::if_else(total_popE > 0, 100 * (college_undergradE + college_gradE) / total_popE, NA_real_),
+      foreign_born_pct = dplyr::if_else(total_popE > 0, 100 * foreign_bornE / total_popE, NA_real_),
+      non_citizen_pct = dplyr::if_else(total_popE > 0, 100 * non_citizenE / total_popE, NA_real_),
+      renter_share_pct = dplyr::if_else(tenure_totalE > 0, 100 * renter_occE / tenure_totalE, NA_real_),
       log_median_rent = dplyr::if_else(!is.na(median_rentE) & median_rentE > 0, log(median_rentE), NA_real_),
       log_median_income = dplyr::if_else(!is.na(median_incomeE) & median_incomeE > 0, log(median_incomeE), NA_real_),
       log_home_value = dplyr::if_else(!is.na(median_home_valueE) & median_home_valueE > 0, log(median_home_valueE), NA_real_),
+      log_pop = dplyr::if_else(!is.na(total_popE) & total_popE > 0, log(total_popE), NA_real_),
+      value_to_income_ratio = median_home_valueE / median_incomeE,
+      edu_income_interact = (pct_bachelors / 100) * log_median_income,
       geometry
     ) %>%
     tidyr::drop_na(
       median_rent, median_income, median_home_value, total_pop, pct_bachelors,
-      log_median_rent, log_median_income, log_home_value
+      college_enrolled_pct, foreign_born_pct, non_citizen_pct, renter_share_pct,
+      log_median_rent, log_median_income, log_home_value, log_pop,
+      value_to_income_ratio, edu_income_interact
     )
-
-  model_df <- sf::st_drop_geometry(dat)
-
-  rec <- recipes::recipe(
-    log_median_rent ~ log_median_income + log_home_value + pct_bachelors,
-    data = model_df
-  ) %>%
-    recipes::step_impute_median(recipes::all_numeric_predictors()) %>%
-    recipes::step_normalize(recipes::all_numeric_predictors())
-
-  # Out-of-sample spatial block cross-validation (v-block k-means on county centroids)
-  spatial_cv <- compute_spatial_cv_metrics(dat, rec, v = cv_folds, seed = 2026L)
-  dat$spatial_block <- spatial_cv$blocks
-  cv_lookup <- spatial_cv$summary
-
-  get_cv_pair <- function(m_id) {
-    row <- dplyr::filter(cv_lookup, model_id == m_id)
-    if (nrow(row) == 0) {
-      return(list(rmse = NA_real_, rsq = NA_real_))
-    }
-    list(rmse = row$cv_rmse_log[1], rsq = row$cv_rsq_log[1])
-  }
-
-  wf_set <- workflowsets::workflow_set(
-    preproc = list(base = rec),
-    models = list(
-      lm = parsnip::linear_reg() %>% parsnip::set_engine("lm"),
-      rf = parsnip::rand_forest(trees = 300) %>%
-        parsnip::set_engine("ranger", seed = 2026) %>%
-        parsnip::set_mode("regression")
-    )
-  )
 
   coords_mat <- sf::st_coordinates(sf::st_centroid(sf::st_geometry(dat)))
   nb_queen <- spdep::poly2nb(dat, queen = TRUE, snap = 1e-4)
@@ -460,9 +583,50 @@ build_rent_spatial_data <- function(state_code = "ID", year = 2024, alpha = 0.05
   }
   lw_queen <- spdep::nb2listw(nb_queen, style = "W", zero.policy = TRUE)
 
+  # Exogenous spatial covariate lags (WX) across neighboring Idaho counties
+  dat <- dat %>%
+    dplyr::mutate(
+      wx_log_income = as.numeric(spdep::lag.listw(lw_queen, log_median_income, zero.policy = TRUE)),
+      wx_log_home_value = as.numeric(spdep::lag.listw(lw_queen, log_home_value, zero.policy = TRUE)),
+      wx_pct_bachelors = as.numeric(spdep::lag.listw(lw_queen, pct_bachelors, zero.policy = TRUE))
+    )
+
+  model_df <- sf::st_drop_geometry(dat)
+
+  rec_base <- recipes::recipe(
+    log_median_rent ~ log_median_income + log_home_value + pct_bachelors,
+    data = model_df
+  ) %>%
+    recipes::step_impute_median(recipes::all_numeric_predictors()) %>%
+    recipes::step_zv(recipes::all_predictors()) %>%
+    recipes::step_normalize(recipes::all_numeric_predictors())
+
+  # Engineered recipe including Idaho student enrollment, international/foreign-born share, renter share & spatial lags (WX)
+  rec_eng <- recipes::recipe(
+    log_median_rent ~ log_median_income + log_home_value + pct_bachelors +
+      log_pop + value_to_income_ratio + edu_income_interact +
+      college_enrolled_pct + foreign_born_pct + renter_share_pct +
+      wx_log_income + wx_log_home_value + wx_pct_bachelors,
+    data = model_df
+  ) %>%
+    recipes::step_impute_median(recipes::all_numeric_predictors()) %>%
+    recipes::step_zv(recipes::all_predictors()) %>%
+    recipes::step_normalize(recipes::all_numeric_predictors())
+
+  m3_res <- run_milestone3_pipeline(dat, rec_base, rec_eng, lw_queen, v = cv_folds, seed = 2026L)
+  dat$spatial_block <- m3_res$blocks
+  cv_lookup <- m3_res$summary
+
+  get_cv_pair <- function(m_id) {
+    row <- dplyr::filter(cv_lookup, model_id == m_id)
+    if (nrow(row) == 0) {
+      return(list(rmse = NA_real_, rsq = NA_real_))
+    }
+    list(rmse = row$cv_rmse_log[1], rsq = row$cv_rsq_log[1])
+  }
+
   obs_diag <- compute_spatial_diagnostics(dat$median_rent, lw_queen, alpha)
 
-  # 0. Pure Observed EDA Target (no model residuals)
   model_outputs <- list(
     observed_eda = list(
       pred_rent = dat$median_rent,
@@ -470,7 +634,7 @@ build_rent_spatial_data <- function(state_code = "ID", year = 2024, alpha = 0.05
       resid_rent = rep(0, nrow(dat)),
       spatial_diag = obs_diag,
       summary = tibble::tibble(
-        model = "Observed: median_rent (EDA)",
+        model = "Observed: Idaho median_rent (EDA)",
         spatial_param = NA_real_,
         aic = NA_real_,
         rmse_log = NA_real_,
@@ -483,15 +647,35 @@ build_rent_spatial_data <- function(state_code = "ID", year = 2024, alpha = 0.05
     )
   )
 
-  # 1. Non-spatial tidymodels workflows (OLS + Random Forest)
-  wf_outputs <- purrr::map(wf_set$wflow_id, function(wf_id) {
-    fitted_wf <- parsnip::fit(tune::extract_workflow(wf_set, id = wf_id), data = model_df)
+  wf_labels <- c(
+    base_lm = "base_lm (Core ACS)",
+    base_rf_tuned = sprintf(
+      "base_rf_tuned (mtry=%d, min_n=%d)",
+      m3_res$best_params$base_rf$mtry,
+      m3_res$best_params$base_rf$min_n
+    ),
+    eng_spatial_lm = "eng_idaho_student_lm (+Student, Intl & WX)",
+    eng_spatial_rf_tuned = sprintf(
+      "eng_idaho_student_rf (mtry=%d, min_n=%d)",
+      m3_res$best_params$eng_spatial_rf$mtry,
+      m3_res$best_params$eng_spatial_rf$min_n
+    )
+  )
+
+  wf_outputs <- purrr::imap(m3_res$final_workflows, function(wf_obj, wf_key) {
+    fitted_wf <- parsnip::fit(wf_obj, data = model_df)
     preds <- stats::predict(fitted_wf, new_data = model_df) %>% dplyr::pull(.pred)
     pred_rent <- exp(preds)
     resid_log <- model_df$log_median_rent - preds
     resid_rent <- model_df$median_rent - pred_rent
     res_diag <- compute_spatial_diagnostics(resid_log, lw_queen, alpha)
-    cv_m <- get_cv_pair(wf_id)
+    cv_m <- get_cv_pair(wf_key)
+
+    aic_val <- if (grepl("_lm$", wf_key)) {
+      stats::AIC(workflows::extract_fit_engine(fitted_wf))
+    } else {
+      NA_real_
+    }
 
     list(
       pred_rent = pred_rent,
@@ -499,9 +683,9 @@ build_rent_spatial_data <- function(state_code = "ID", year = 2024, alpha = 0.05
       resid_rent = resid_rent,
       spatial_diag = res_diag,
       summary = tibble::tibble(
-        model = wf_id,
+        model = wf_labels[[wf_key]],
         spatial_param = NA_real_,
-        aic = if (wf_id == "base_lm") stats::AIC(workflows::extract_fit_engine(fitted_wf)) else NA_real_,
+        aic = aic_val,
         rmse_log = yardstick::rmse_vec(model_df$log_median_rent, preds),
         rsq_log = yardstick::rsq_vec(model_df$log_median_rent, preds),
         cv_rmse_log = cv_m$rmse,
@@ -511,18 +695,14 @@ build_rent_spatial_data <- function(state_code = "ID", year = 2024, alpha = 0.05
       )
     )
   })
-  names(wf_outputs) <- wf_set$wflow_id
   model_outputs <- c(model_outputs, wf_outputs)
 
-  # Standardized predictors shared across spatialreg and nested OLS models
-  prepped_rec <- recipes::prep(rec, training = model_df)
+  prepped_rec <- recipes::prep(rec_base, training = model_df)
   baked_df <- recipes::bake(prepped_rec, new_data = model_df)
   spatial_formula <- log_median_rent ~ log_median_income + log_home_value + pct_bachelors
 
-  # OLS fit on identical standardized data for exact LR nesting vs. SAR/SEM/SDM
   ols_std_fit <- stats::lm(spatial_formula, data = baked_df)
 
-  # 2. Spatial Lag Model (SAR: y = rho * W * y + X * beta + e)
   sar_fit <- spatialreg::lagsarlm(
     formula = spatial_formula,
     data = baked_df,
@@ -554,7 +734,6 @@ build_rent_spatial_data <- function(state_code = "ID", year = 2024, alpha = 0.05
     )
   )
 
-  # 3. Spatial Durbin Model (SDM: y = rho * W * y + X * beta + W * X * theta + e)
   sdm_fit <- spatialreg::lagsarlm(
     formula = spatial_formula,
     data = baked_df,
@@ -587,7 +766,6 @@ build_rent_spatial_data <- function(state_code = "ID", year = 2024, alpha = 0.05
     )
   )
 
-  # 4. Spatial Error Model (SEM: y = X * beta + u, u = lambda * W * u + e)
   sem_fit <- spatialreg::errorsarlm(
     formula = spatial_formula,
     data = baked_df,
@@ -619,7 +797,6 @@ build_rent_spatial_data <- function(state_code = "ID", year = 2024, alpha = 0.05
     )
   )
 
-  # Likelihood-Ratio (LR.Sarlm) nesting tests: SDM vs. SAR, SDM vs. SEM, SDM vs. OLS
   lr_nesting_table <- dplyr::bind_rows(
     extract_lr_row(
       unrestricted_fit = sdm_fit,
@@ -641,14 +818,12 @@ build_rent_spatial_data <- function(state_code = "ID", year = 2024, alpha = 0.05
     )
   )
 
-  # Direct, Indirect & Total Impacts (LeSage & Pace) for SDM and SAR
   set.seed(2026)
   impacts_tables <- list(
     spatial_durbin_sdm = extract_impacts_table(sdm_fit, lw_queen, "Spatial Durbin (SDM)", R = 499),
     spatial_lag_sar = extract_impacts_table(sar_fit, lw_queen, "Spatial Lag (SAR)", R = 499)
   )
 
-  # Lagrange Multiplier (Rao's score) diagnostic tests from spdep on OLS residuals
   lm_tests <- spdep::lm.RStests(
     ols_std_fit,
     listw = lw_queen,
@@ -666,21 +841,33 @@ build_rent_spatial_data <- function(state_code = "ID", year = 2024, alpha = 0.05
 
   moran_table <- purrr::map_dfr(model_outputs, "summary")
 
-  state_full <- {
-    idx <- match(state_code, state.abb)
-    if (!is.na(idx)) state.name[idx] else if (state_code == "DC") "District of Columbia" else state_code
-  }
+  campus_summary_table <- dat %>%
+    sf::st_drop_geometry() %>%
+    dplyr::filter(is_campus_hub) %>%
+    dplyr::arrange(dplyr::desc(college_enrolled_pct)) %>%
+    dplyr::transmute(
+      county,
+      campus_hub,
+      median_rent_mo = median_rent,
+      annual_rent_est,
+      rent_burden_pct,
+      college_enrolled_pct,
+      foreign_born_pct,
+      non_citizen_pct,
+      renter_share_pct
+    )
 
   meta <- list(
-    state_code = state_code,
-    state_name = state_full,
     acs_year = year,
     n_raw = n_raw,
     n_complete = nrow(dat),
     n_bridged_islands = length(no_nb),
-    n_cv_blocks = spatial_cv$n_blocks,
-    median_rent_state = stats::median(dat$median_rent, na.rm = TRUE),
-    median_moe_state = stats::median(dat$rent_moe, na.rm = TRUE)
+    n_cv_blocks = m3_res$n_blocks,
+    median_rent_idaho = stats::median(dat$median_rent, na.rm = TRUE),
+    median_moe_idaho = stats::median(dat$rent_moe, na.rm = TRUE),
+    madison_rent = dplyr::filter(sf::st_drop_geometry(dat), GEOID == "16065")$median_rent[1],
+    latah_rent = dplyr::filter(sf::st_drop_geometry(dat), GEOID == "16057")$median_rent[1],
+    ada_rent = dplyr::filter(sf::st_drop_geometry(dat), GEOID == "16001")$median_rent[1]
   )
 
   list(
@@ -688,56 +875,75 @@ build_rent_spatial_data <- function(state_code = "ID", year = 2024, alpha = 0.05
     obs_diag = obs_diag,
     model_outputs = model_outputs,
     moran_table = moran_table,
+    tuning_leaderboard = m3_res$tuning_leaderboard,
     lr_nesting_table = lr_nesting_table,
     lm_test_table = lm_test_table,
     impacts_tables = impacts_tables,
+    campus_summary_table = campus_summary_table,
     meta = meta
   )
 }
 
 ui <- bslib::page_sidebar(
-  title = "ACS Rent: Spatial EDA, LISA & Spatial Econometrics",
+  title = "Idaho Student & International Housing Rent Analytics (All 44 Counties)",
   sidebar = bslib::sidebar(
-    shiny::textInput("state_code", "State postal code", value = "ID"),
-    shiny::numericInput("acs_year", "ACS 5-year end year", value = 2024, min = 2015, max = 2025, step = 1),
+    shiny::div(
+      class = "p-2 mb-2 rounded bg-primary-subtle border border-primary-subtle small",
+      shiny::HTML("<strong>Scope: State of Idaho (FIPS 16)</strong><br/>Built for Idaho college students &amp; international F-1/J-1 students planning off-campus housing budgets across Rexburg, Moscow, Boise, Pocatello, Nampa &amp; Twin Falls.")
+    ),
+    shiny::numericInput("acs_year", "Idaho ACS 5-year end year", value = 2024, min = 2015, max = 2025, step = 1),
     shiny::selectInput(
       "model_id",
       "Diagnostic target / model",
       choices = c(
-        "Observed Rent (Pure EDA)" = "observed_eda",
+        "Observed Idaho Rent (Pure EDA)" = "observed_eda",
+        "Idaho Student + Intl Spatial RF (Tuned)" = "eng_spatial_rf_tuned",
+        "Idaho Student + Intl Spatial OLS (+WX)" = "eng_spatial_lm",
         "Spatial Durbin SDM (Durbin = TRUE)" = "spatial_durbin_sdm",
         "Spatial Lag SAR (lagsarlm)" = "spatial_lag_sar",
         "Spatial Error SEM (errorsarlm)" = "spatial_error_sem",
-        "OLS Baseline (base_lm)" = "base_lm",
-        "Random Forest (base_rf)" = "base_rf"
+        "Base OLS (Core ACS)" = "base_lm",
+        "Base RF (Tuned)" = "base_rf_tuned"
       ),
       selected = "observed_eda"
     ),
     shiny::selectInput(
       "map_metric",
-      "Map layer",
+      "Idaho county map layer",
       choices = c(
         "LISA Cluster (Local Moran I)" = "lisa_cluster",
-        "Observed Median Rent ($)" = "observed_rent",
+        "Observed Median Rent ($/mo)" = "observed_rent",
+        "Rent Burden (% of Median Income)" = "rent_burden_pct",
+        "College Student Enrollment (% of Pop)" = "college_enrolled_pct",
+        "International / Foreign-Born Share (%)" = "foreign_born_pct",
+        "Renter-Occupied Housing Share (%)" = "renter_share_pct",
         "ACS Rent Margin of Error ($)" = "rent_moe",
         "Residual: Log Rent" = "resid_log",
         "Residual: Observed - Predicted ($)" = "resid_rent",
-        "Predicted Median Rent ($)" = "predicted_rent"
+        "Predicted Median Rent ($/mo)" = "predicted_rent"
       ),
       selected = "lisa_cluster"
     ),
     shiny::sliderInput("lisa_alpha", "Local Moran I alpha", min = 0.01, max = 0.10, value = 0.05, step = 0.01),
-    shiny::sliderInput("cv_folds", "Spatial CV blocks (k)", min = 3, max = 10, value = 5, step = 1),
+    shiny::sliderInput("cv_folds", "Idaho spatial CV blocks (k)", min = 3, max = 10, value = 5, step = 1),
     shiny::selectInput(
-      "cluster_filter",
-      "Highlight LISA cluster",
-      choices = c("All Counties", "High-High", "Low-Low", "High-Low", "Low-High", "Not Significant"),
-      selected = "All Counties"
+      "filter_mode",
+      "Highlight Idaho counties",
+      choices = c(
+        "All Idaho Counties",
+        "Idaho University & College Hubs",
+        "High-High",
+        "Low-Low",
+        "High-Low",
+        "Low-High",
+        "Not Significant"
+      ),
+      selected = "All Idaho Counties"
     ),
-    shiny::actionButton("run_btn", "Load / Refresh Data", class = "btn-primary w-100"),
+    shiny::actionButton("run_btn", "Refresh Idaho ACS Data", class = "btn-primary w-100"),
     shiny::hr(),
     bslib::card(
-      bslib::card_header("LISA Cluster Counts"),
+      bslib::card_header("Idaho LISA Cluster Counts"),
       shiny::tableOutput("lisa_counts_table")
     )
   ),
@@ -745,15 +951,25 @@ ui <- bslib::page_sidebar(
   bslib::layout_columns(
     col_widths = c(7, 5),
     bslib::card(
-      bslib::card_header("County Choropleth Map"),
+      bslib::card_header("Idaho County Housing & Student Market Choropleth"),
       leaflet::leafletOutput("rent_map", height = "460px")
     ),
     bslib::navset_card_tab(
       bslib::nav_panel(
+        "Idaho Student & Intl Hubs",
+        bslib::card_header("Rent & International Student Metrics in Idaho University Counties"),
+        shiny::tableOutput("campus_hubs_table")
+      ),
+      bslib::nav_panel(
         "Moran & Model Comparison",
-        shiny::plotOutput("moran_scatter", height = "235px"),
-        bslib::card_header("In-Sample Fit, Spatial Block CV (Out-of-Sample) & Moran's I"),
+        shiny::plotOutput("moran_scatter", height = "300px"),
+        bslib::card_header("In-Sample Fit, Idaho Spatial Block CV & Moran's I"),
         shiny::tableOutput("diagnostics_table")
+      ),
+      bslib::nav_panel(
+        "Milestone 3 Tuning Grid",
+        bslib::card_header("workflowsets::rank_results() Across Idaho Geographic Blocks"),
+        shiny::tableOutput("tuning_table")
       ),
       bslib::nav_panel(
         "LR Nesting (SDM vs SAR/SEM)",
@@ -762,7 +978,7 @@ ui <- bslib::page_sidebar(
       ),
       bslib::nav_panel(
         "Direct / Indirect Impacts",
-        bslib::card_header("Spatial Spillover Decomposition (spatialreg::impacts)"),
+        bslib::card_header("Spatial Spillover Decomposition Across Idaho Counties"),
         shiny::selectInput(
           "impacts_model",
           "Impacts model",
@@ -776,28 +992,26 @@ ui <- bslib::page_sidebar(
       ),
       bslib::nav_panel(
         "LM Specification Tests",
-        bslib::card_header("spdep::lm.RStests() on OLS Residuals"),
+        bslib::card_header("spdep::lm.RStests() on Idaho OLS Residuals"),
         shiny::tableOutput("lm_tests_table")
       ),
       bslib::nav_panel(
         "Observed vs. Predicted",
-        shiny::plotOutput("pred_plot", height = "380px")
+        shiny::plotOutput("pred_plot", height = "340px")
       )
     )
   ),
   bslib::card(
-    bslib::card_header("County Local Moran I (LISA) Inspection"),
+    bslib::card_header("Idaho County Local Moran I (LISA) & Student Affordability Inspection"),
     shiny::tableOutput("lisa_table")
   )
 )
 
 server <- function(input, output, session) {
   bundle <- shiny::eventReactive(input$run_btn, {
-    shiny::req(nzchar(trimws(input$state_code)))
-    build_rent_spatial_data(
-      toupper(trimws(input$state_code)),
-      input$acs_year,
-      input$lisa_alpha,
+    build_idaho_student_rent_data(
+      year = input$acs_year,
+      alpha = input$lisa_alpha,
       cv_folds = as.integer(input$cv_folds)
     )
   }, ignoreNULL = FALSE)
@@ -825,6 +1039,10 @@ server <- function(input, output, session) {
     val <- switch(
       input$map_metric,
       observed_rent = df$median_rent,
+      rent_burden_pct = df$rent_burden_pct,
+      college_enrolled_pct = df$college_enrolled_pct,
+      foreign_born_pct = df$foreign_born_pct,
+      renter_share_pct = df$renter_share_pct,
       rent_moe = df$rent_moe,
       predicted_rent = df$predicted_rent,
       resid_rent = df$resid_rent,
@@ -838,20 +1056,16 @@ server <- function(input, output, session) {
     b <- bundle()
     m <- b$meta
     df <- sf::st_drop_geometry(mapped_sf())
-    style_info <- build_leaflet_style(df, input$map_metric, input$cluster_filter)
+    style_info <- build_leaflet_style(df, input$map_metric, input$filter_mode)
 
-    weights_note <- if (m$n_bridged_islands > 0) {
-      sprintf("Queen contiguity + k=1 nearest-neighbor bridge for %d island county(ies)", m$n_bridged_islands)
-    } else {
-      "Queen contiguity (style = W)"
-    }
-
-    filter_note <- if (input$cluster_filter == "All Counties") {
-      "Showing all counties"
+    filter_note <- if (input$filter_mode == "All Idaho Counties") {
+      "Showing all 44 Idaho counties"
+    } else if (input$filter_mode == "Idaho University & College Hubs") {
+      sprintf("Highlighting %d major Idaho university/college hub counties", style_info$matching_n)
     } else if (style_info$matching_n == 0) {
-      sprintf("Filter '%s' matched 0 counties at alpha = %.2f (showing full map)", input$cluster_filter, input$lisa_alpha)
+      sprintf("Filter '%s' matched 0 Idaho counties at alpha = %.2f", input$filter_mode, input$lisa_alpha)
     } else {
-      sprintf("Highlighting %d '%s' county(ies) at alpha = %.2f", style_info$matching_n, input$cluster_filter, input$lisa_alpha)
+      sprintf("Highlighting %d '%s' Idaho county(ies) at alpha = %.2f", style_info$matching_n, input$filter_mode, input$lisa_alpha)
     }
 
     bslib::card(
@@ -859,17 +1073,16 @@ server <- function(input, output, session) {
       bslib::card_body(
         class = "py-2 px-3 small",
         shiny::HTML(sprintf(
-          "<strong>Dataset:</strong> %s (%s) &bull; <strong>ACS Vintage:</strong> %d&ndash;%d 5-Year (%d/%d counties complete) &bull; <strong>Median Rent:</strong> $%s (median MOE &plusmn;$%s)<br/><strong>Weights:</strong> %s &bull; <strong>Spatial CV:</strong> %d geographic blocks &bull; <strong>Selection:</strong> %s",
-          m$state_name,
-          m$state_code,
+          "<strong>Idaho ACS Vintage:</strong> %d&ndash;%d 5-Year (%d/%d counties complete) &bull; <strong>Statewide County Median Rent:</strong> $%s/mo (MOE &plusmn;$%s)<br/><strong>Campus Benchmarks:</strong> Madison/Rexburg $%s/mo &bull; Latah/Moscow $%s/mo &bull; Ada/Boise $%s/mo &bull; <strong>Selection:</strong> %s",
           m$acs_year - 4L,
           m$acs_year,
           m$n_complete,
           m$n_raw,
-          format(round(m$median_rent_state), big.mark = ","),
-          format(round(m$median_moe_state), big.mark = ","),
-          weights_note,
-          m$n_cv_blocks,
+          format(round(m$median_rent_idaho), big.mark = ","),
+          format(round(m$median_moe_idaho), big.mark = ","),
+          format(round(m$madison_rent), big.mark = ","),
+          format(round(m$latah_rent), big.mark = ","),
+          format(round(m$ada_rent), big.mark = ","),
           filter_note
         ))
       )
@@ -883,19 +1096,23 @@ server <- function(input, output, session) {
 
   output$rent_map <- leaflet::renderLeaflet({
     df <- mapped_sf()
-    style_info <- build_leaflet_style(df, input$map_metric, input$cluster_filter)
+    style_info <- build_leaflet_style(df, input$map_metric, input$filter_mode)
 
     pop <- sprintf(
-      "<strong>%s</strong> (Block %d)<br/>LISA: <strong>%s</strong> (I=%.3f, p=%.4f)<br/>z=%.2f | Lag z=%.2f<br/>Obs Rent: $%s (&plusmn;$%s MOE)<br/>Pred: $%s | Resid: $%s",
+      "<strong>%s County, ID</strong> (%s)<br/>LISA: <strong>%s</strong> (I=%.3f, p=%.4f)<br/>Obs Rent: <strong>$%s/mo</strong> (&plusmn;$%s MOE) | Est. Annual: $%s<br/>Rent Burden: %.1f%% of median income | Renter Share: %.1f%%<br/>College Enrolled: %.1f%% | Foreign-Born: %.1f%% (Non-Citizen: %.1f%%)<br/>Model Pred: $%s/mo | Resid: $%s",
       df$county,
-      df$spatial_block,
+      df$campus_hub,
       df$lisa_cluster,
       df$lisa_i,
       df$lisa_p,
-      df$z_resid,
-      df$lag_z_resid,
       format(round(df$median_rent), big.mark = ","),
       format(round(df$rent_moe), big.mark = ","),
+      format(round(df$annual_rent_est), big.mark = ","),
+      df$rent_burden_pct,
+      df$renter_share_pct,
+      df$college_enrolled_pct,
+      df$foreign_born_pct,
+      df$non_citizen_pct,
       format(round(df$predicted_rent), big.mark = ","),
       format(round(df$resid_rent), big.mark = ",")
     )
@@ -905,10 +1122,10 @@ server <- function(input, output, session) {
       leaflet::addPolygons(
         fillColor = style_info$fill_cols,
         fillOpacity = style_info$fill_opacity,
-        color = "#444444",
-        weight = 1,
+        color = ifelse(df$is_campus_hub, "#111111", "#555555"),
+        weight = ifelse(df$is_campus_hub, 2.2, 1),
         popup = pop,
-        highlightOptions = leaflet::highlightOptions(weight = 2.5, color = "#111111", bringToFront = TRUE)
+        highlightOptions = leaflet::highlightOptions(weight = 3, color = "#000000", bringToFront = TRUE)
       )
 
     if (style_info$legend$type == "categorical") {
@@ -932,14 +1149,19 @@ server <- function(input, output, session) {
     df <- sf::st_drop_geometry(mapped_sf())
     m_info <- bundle()$model_outputs[[input$model_id]]$spatial_diag
     pt_cols <- unname(lisa_palette_map[as.character(df$lisa_cluster)])
-    pt_cex <- if (input$cluster_filter == "All Counties") rep(1.2, nrow(df)) else ifelse(df$lisa_cluster == input$cluster_filter, 1.5, 0.8)
+    pt_cex <- ifelse(df$is_campus_hub, 1.45, 1.0)
+    pt_pch <- ifelse(df$is_campus_hub, 17, 19)
     x_lab <- if (input$model_id == "observed_eda") {
-      "Std. Observed Median Rent (z)"
+      "Std. Idaho Median Rent (z)"
     } else {
       "Std. Log-Rent Residual (z)"
     }
 
-    op <- graphics::par(mar = c(3.8, 3.8, 2.2, 0.8), mgp = c(2.2, 0.7, 0))
+    op <- graphics::par(
+      mai = c(0.50, 0.55, 0.30, 0.12),
+      mgp = c(1.5, 0.45, 0),
+      tcl = -0.25
+    )
     on.exit(graphics::par(op), add = TRUE)
 
     plot(
@@ -948,12 +1170,14 @@ server <- function(input, output, session) {
       xlim = range(c(df$z_resid, -3, 3), na.rm = TRUE),
       ylim = range(c(df$lag_z_resid, -3, 3), na.rm = TRUE),
       xlab = x_lab,
-      ylab = "Spatial Lag (Wz)",
-      pch = 19,
+      ylab = "Neighbor Spatial Lag (Wz)",
+      pch = pt_pch,
       cex = pt_cex,
       col = pt_cols,
-      cex.main = 0.95,
-      main = sprintf("Moran (%s): I=%.3f, p=%.4f", input$model_id, m_info$moran_i, m_info$p_value)
+      cex.axis = 0.82,
+      cex.lab = 0.88,
+      cex.main = 0.90,
+      main = sprintf("Idaho Moran (%s): I=%.3f, p=%.4f", input$model_id, m_info$moran_i, m_info$p_value)
     )
     abline(h = 0, v = 0, lty = 3, col = "gray50")
     if (stats::sd(df$z_resid, na.rm = TRUE) > 0) {
@@ -961,25 +1185,46 @@ server <- function(input, output, session) {
     }
     legend(
       "topleft",
-      legend = c("High-High", "Low-Low", "High-Low", "Low-High", "Not Sig."),
-      col = unname(lisa_palette_map[c("High-High", "Low-Low", "High-Low", "Low-High", "Not Significant")]),
-      pch = 19,
+      legend = c("High-High", "Low-Low", "High-Low", "Low-High", "Not Sig.", "Campus Hub (triangle)"),
+      col = c(unname(lisa_palette_map[c("High-High", "Low-Low", "High-Low", "Low-High", "Not Significant")]), "#111111"),
+      pch = c(19, 19, 19, 19, 19, 17),
       bty = "n",
-      cex = 0.75
+      cex = 0.72
     )
-  }, res = 96)
+  }, width = 460, height = 300, res = 72)
 
   output$pred_plot <- shiny::renderPlot({
     df <- sf::st_drop_geometry(mapped_sf())
     rng <- range(c(df$median_rent, df$predicted_rent), na.rm = TRUE)
-    op <- graphics::par(mar = c(3.8, 4.0, 1.5, 0.8), mgp = c(2.4, 0.7, 0))
+    op <- graphics::par(
+      mai = c(0.55, 0.65, 0.25, 0.15),
+      mgp = c(1.7, 0.5, 0),
+      tcl = -0.25
+    )
     on.exit(graphics::par(op), add = TRUE)
-    plot(df$predicted_rent, df$median_rent, xlim = rng, ylim = rng, xlab = "Predicted Median Rent ($)", ylab = "Observed Median Rent ($)", pch = 19, col = "#1f78b4")
+    plot(
+      df$predicted_rent,
+      df$median_rent,
+      xlim = rng,
+      ylim = rng,
+      xlab = "Predicted Idaho Median Rent ($/mo)",
+      ylab = "Observed Idaho Median Rent ($/mo)",
+      pch = ifelse(df$is_campus_hub, 17, 19),
+      col = ifelse(df$is_campus_hub, "#b2182b", "#1f78b4")
+    )
     abline(0, 1, lty = 2, col = "firebrick")
-  }, res = 96)
+  }, width = 460, height = 340, res = 72)
+
+  output$campus_hubs_table <- shiny::renderTable({
+    bundle()$campus_summary_table
+  }, digits = 1)
 
   output$diagnostics_table <- shiny::renderTable({
     bundle()$moran_table
+  }, digits = 4)
+
+  output$tuning_table <- shiny::renderTable({
+    bundle()$tuning_leaderboard
   }, digits = 4)
 
   output$lr_nesting_table <- shiny::renderTable({
@@ -997,14 +1242,28 @@ server <- function(input, output, session) {
 
   output$lisa_table <- shiny::renderTable({
     df <- sf::st_drop_geometry(mapped_sf())
-    if (input$cluster_filter != "All Counties") {
-      df <- dplyr::filter(df, lisa_cluster == input$cluster_filter)
+    if (input$filter_mode == "Idaho University & College Hubs") {
+      df <- dplyr::filter(df, is_campus_hub)
+    } else if (input$filter_mode != "All Idaho Counties") {
+      df <- dplyr::filter(df, lisa_cluster == input$filter_mode)
     }
     df %>%
-      dplyr::arrange(dplyr::desc(abs(lisa_i))) %>%
-      dplyr::select(county, spatial_block, lisa_cluster, lisa_i, lisa_p, z_resid, lag_z_resid, median_rent, rent_moe, predicted_rent, resid_rent) %>%
-      utils::head(15)
-  }, digits = 4)
+      dplyr::arrange(dplyr::desc(is_campus_hub), dplyr::desc(abs(lisa_i))) %>%
+      dplyr::select(
+        county,
+        campus_hub,
+        lisa_cluster,
+        median_rent,
+        rent_moe,
+        rent_burden_pct,
+        college_enrolled_pct,
+        foreign_born_pct,
+        non_citizen_pct,
+        predicted_rent,
+        resid_rent
+      ) %>%
+      utils::head(20)
+  }, digits = 2)
 }
 
 shiny::shinyApp(ui = ui, server = server)

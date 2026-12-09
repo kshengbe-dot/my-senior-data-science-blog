@@ -1,0 +1,112 @@
+---
+title: "Milestone 3: Modeling Off-Campus Student & International Housing Rent Across Idaho's 44 Counties"
+subtitle: "Spatial Cross-Validation, Hyperparameter Tuning, and Econometric Spillovers for Rexburg, Moscow, Boise, and Beyond"
+author: "Shengbe Koker"
+date: "2026-12-08"
+categories: [Spatial Econometrics, Tidymodels, Housing Affordability, Idaho, R]
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+## Executive Summary & Motivation
+
+For college students—and especially **international students (`F-1` and `J-1` visa holders)** arriving in Idaho without a local credit history or co-signer—choosing a university campus is inseparable from choosing a local rental market. Across Idaho's **44 counties**, off-campus housing costs vary dramatically between university hubs such as **Madison County (BYU–Idaho in Rexburg)**, **Latah County (University of Idaho in Moscow)**, **Ada County (Boise State University in Boise)**, **Canyon County (College of Idaho / CWI in Nampa–Caldwell)**, **Bannock County (Idaho State University in Pocatello)**, **Twin Falls County (College of Southern Idaho)**, and **Kootenai County (North Idaho College in Coeur d'Alene)**.
+
+In **Milestone 2**, we established using **Global Moran's $I$** and **Local Indicators of Spatial Association (LISA)** that Idaho county median gross rent is strongly spatially autocorrelated rather than randomly distributed across the state. In **Milestone 3**, we move from exploratory spatial diagnostics to predictive and structural modeling:
+
+1. **Leakage-Free Spatial Cross-Validation (`rsample::manual_rset`):** Because neighboring Idaho counties share regional housing markets, standard random $k$-fold cross-validation leaks spatial information across adjacent borders. We partition Idaho's 44 counties into contiguous geographic blocks via $k$-means clustering on county centroids.
+2. **Feature Engineering & Hyperparameter Tuning (`recipes`, `workflowsets`, `tune_grid`):** We augment baseline ACS structural covariates (`log_median_income`, `log_home_value`, `pct_bachelors`) with **student- and international-market indicators**—college enrollment share (`B14001_008` + `B14001_009`), foreign-born population share (`B05002_013`), renter-occupied unit share (`B25003_003`), value-to-income ratio, education-income interaction, and Queen-contiguity spatial covariate lags ($WX$)—and tune Random Forest hyperparameters (`mtry`, `min_n`) across spatial blocks.
+3. **Spatial Econometric Benchmarks (`spatialreg`):** We compare our tuned `tidymodels` workflows against **Spatial Lag (SAR)**, **Spatial Durbin (SDM)**, and **Spatial Error (SEM)** maximum-likelihood models, testing nested specifications via **Likelihood-Ratio (`LR.Sarlm`)** tests and decomposing direct vs. indirect neighbor spillovers (`spatialreg::impacts`).
+
+---
+
+## 1. Idaho Student & International Housing Data Architecture
+
+We pull 2020–2024 5-year American Community Survey (ACS) estimates and TIGER/Line county boundaries for all **44 counties in Idaho (FIPS `16`)** using `tidycensus::get_acs()`:
+
+| ACS Table / Code | Variable Name | Role in Idaho Student Rent Pipeline |
+| :--- | :--- | :--- |
+| `B25064_001` | `median_rent` / `log_median_rent` | Primary modeling target (monthly gross rent, `$`) |
+| `B19013_001` | `median_income` / `log_median_income` | Baseline local purchasing power & annualized rent-burden denominator |
+| `B25077_001` | `median_home_value` / `log_home_value` | Property valuation anchor & price-to-income ratio numerator |
+| `B15003_022` | `pct_bachelors` | Adult educational attainment (`25+` with Bachelor's degree) |
+| `B14001_008`, `B14001_009` | `college_enrolled_pct` | Undergraduate + graduate enrollment share of total county population |
+| `B05002_013`, `B05001_006` | `foreign_born_pct`, `non_citizen_pct` | International resident and non-citizen (`F-1`/`J-1`/visa) concentration |
+| `B25003_003` / `B25003_001` | `renter_share_pct` | Share of occupied housing units that are renter-occupied |
+
+### Idaho University & College Hub Benchmarks
+
+To keep our modeling grounded in real student budgeting decisions, we track seven primary higher-education counties across Idaho:
+
+* **Madison County (`16065`) — BYU–Idaho (Rexburg):** Highest student concentration in the state, where semester-based student housing contracts and high renter turnover shape local rent dynamics.
+* **Latah County (`16057`) — University of Idaho (Moscow):** High graduate and international research student presence on the Palouse, bordering Whitman County, WA.
+* **Ada County (`16001`) & Canyon County (`16027`) — Boise State University, College of Idaho & CWI:** Treasure Valley metro core experiencing strong regional spillover pressure across contiguous counties.
+* **Bannock County (`16005`) — Idaho State University (Pocatello):** Southeast Idaho regional university hub with distinct affordability and renter-share characteristics.
+* **Twin Falls County (`16083`) & Kootenai County (`16055`) — College of Southern Idaho & North Idaho College:** Magic Valley and Northern Idaho gateway markets.
+
+---
+
+## 2. Leakage-Free Spatial Block Cross-Validation & `workflowsets` Tuning
+
+When county rents exhibit positive spatial autocorrelation ($I > 0$), randomly assigning counties to training and validation folds places adjacent counties on opposite sides of the split, artificially inflating out-of-sample $R^2$ and understating RMSE.
+
+Instead, we construct $k$ geographically contiguous blocks across Idaho's 44 counties (`assign_spatial_blocks()`) and pass them into `rsample::manual_rset()`. Every preprocessing step—median imputation, zero-variance filtering, and z-score standardization—is estimated strictly inside each training fold.
+
+```r
+rec_base <- recipes::recipe(
+  log_median_rent ~ log_median_income + log_home_value + pct_bachelors,
+  data = model_df
+) %>%
+  recipes::step_impute_median(recipes::all_numeric_predictors()) %>%
+  recipes::step_zv(recipes::all_predictors()) %>%
+  recipes::step_normalize(recipes::all_numeric_predictors())
+
+rec_eng <- recipes::recipe(
+  log_median_rent ~ log_median_income + log_home_value + pct_bachelors +
+    log_pop + value_to_income_ratio + edu_income_interact +
+    college_enrolled_pct + foreign_born_pct + renter_share_pct +
+    wx_log_income + wx_log_home_value + wx_pct_bachelors,
+  data = model_df
+) %>%
+  recipes::step_impute_median(recipes::all_numeric_predictors()) %>%
+  recipes::step_zv(recipes::all_predictors()) %>%
+  recipes::step_normalize(recipes::all_numeric_predictors())
+```
+
+Using `workflowsets::workflow_set()` and `tune::tune_grid()`, we evaluate both linear regression (`lm`) and tuned Random Forest (`ranger`) specifications across identical spatial blocks:
+
+* **`base_lm` & `base_rf_tuned`:** Baseline structural housing predictors only.
+* **`eng_idaho_student_lm` & `eng_idaho_student_rf`:** Adds student enrollment share, international/foreign-born share, renter share, value-to-income ratio, education-income interaction, and Queen-contiguity neighbor covariate lags ($WX$).
+
+---
+
+## 3. Structural Spatial Econometrics: SAR, SDM, SEM & Spillover Impacts
+
+To test whether neighborhood rent spillovers operate through endogenous rent diffusion ($
+ho W y$), exogenous neighbor covariates ($W X 	heta$), or spatially correlated unobserved shocks ($\lambda W u$), we estimate three maximum-likelihood models via `spatialreg`:
+
+1. **Spatial Lag Model (SAR):** $y = 
+ho W y + Xeta + arepsilon$
+2. **Spatial Durbin Model (SDM):** $y = 
+ho W y + Xeta + W X	heta + arepsilon$
+3. **Spatial Error Model (SEM):** $y = Xeta + u, \quad u = \lambda W u + arepsilon$
+
+We evaluate nested restrictions with **`spatialreg::LR.Sarlm()`** (testing SDM vs. SAR where $	heta = 0$, SDM vs. SEM common-factor restriction $	heta + 
+hoeta = 0$, and SDM vs. OLS) and compute **Direct, Indirect (Spillover), and Total Impacts** via Monte Carlo simulation (`spatialreg::impacts(..., R = 499)`). For international and domestic students comparing nearby counties—such as Ada vs. Canyon County in the Treasure Valley or Madison vs. Bonneville/Fremont Counties in Eastern Idaho—the **indirect impact** quantifies how income and home-value growth in one county spills over into neighboring county rents.
+
+---
+
+## 4. Interactive Idaho Student Housing Explorer (`app.R`)
+
+All Milestone 2 and Milestone 3 diagnostics are integrated into our interactive Shiny dashboard (`app.R`), locked specifically to **Idaho's 44 counties**:
+
+* **Idaho Student & Intl Hubs Tab:** Side-by-side comparison of monthly rent, annual housing cost, rent-to-income burden, college enrollment share, foreign-born share, non-citizen share, and renter share across Idaho's 7 university counties.
+* **County Choropleth & LISA Map:** Interactive Leaflet map with layers for LISA clusters, median rent, rent burden, college enrollment, foreign-born share, renter share, and model residuals, plus a filter to highlight Idaho university hubs.
+* **Model Comparison & Tuning Grid Tabs:** Out-of-sample spatial block CV RMSE and $R^2$, residual Moran's $I$, `workflowsets::rank_results()` hyperparameter leaderboard, Likelihood-Ratio nesting tests, and SDM/SAR spillover impacts.
+
+```bash
+# Run the Idaho Student & International Housing Rent Shiny App locally
+Rscript -e 'shiny::runApp("app.R", port = 5823)'
+```
